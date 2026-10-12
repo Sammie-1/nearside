@@ -436,7 +436,7 @@ All candidates are fine-tuned for token classification with BIO tags over the ta
 
 - A validated rule hit wins and sets type and severity.
 - A model span with confidence ≥ τ_type is accepted; τ defaults per type are set on the validation split to hit recall targets.
-- Entropy-only candidates need entropy ≥ 3.5 bits/char, length ≥ 20, and a context keyword, or a model `SECRET` score ≥ 0.5.
+- Entropy-only candidates need entropy ≥ 3.5 bits/char, length ≥ 20, and a context keyword, or a model `SECRET` score ≥ 0.5. Pure-hex values use a 3.0 bits/char floor instead: hex caps at 4 bits/char, and a flat 3.5 misses ~19% of random 32-char hex secrets (sampled). Both thresholds are to be re-tuned on PasteBench validation.
 - Overlaps: higher severity wins; ties go to the longer span.
 - Allowlisted values are dropped last, after fusion, so they can't be re-introduced by another detector.
 
