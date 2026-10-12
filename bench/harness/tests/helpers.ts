@@ -19,6 +19,13 @@ export const CLEAN: readonly PasteDoc[] = [
 ];
 export const SYNTHETIC_TEXTS: readonly string[] = all.filter((d) => d.split === "synthetic").map((d) => d.text);
 
+/** Deterministic paste of exactly `kb` KB built from PasteBench documents (dense findings). */
+export function textOfSize(kb: number): string {
+  let s = "";
+  for (let i = 0; s.length < kb * 1024; i++) s += (SYNTHETIC_TEXTS[i % SYNTHETIC_TEXTS.length] ?? "") + "\n";
+  return s.slice(0, kb * 1024);
+}
+
 /** Editors legitimately differ in blank lines and trailing whitespace. */
 export const norm = (s: string): string => s.replace(/\s+/g, " ").trim();
 

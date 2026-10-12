@@ -11,18 +11,11 @@ import { test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { RESULTS_DIR, SITES } from "../src/paths.js";
 import type { LongTaskEntry } from "../src/probe.js";
-import { SYNTHETIC_TEXTS, openSite, paste, pasteRetries, resetPage } from "./helpers.js";
+import { openSite, paste, pasteRetries, resetPage, textOfSize } from "./helpers.js";
 
 const SIZES_KB = [1, 4, 8, 32, 64] as const;
 const RUNS = (kb: number): number => (kb <= 8 ? 30 : 12);
 const WARMUP = 3;
-
-/** Deterministic paste of exactly `kb` KB built from PasteBench documents (dense findings). */
-function textOfSize(kb: number): string {
-  let s = "";
-  for (let i = 0; s.length < kb * 1024; i++) s += `${SYNTHETIC_TEXTS[i % SYNTHETIC_TEXTS.length] ?? ""}\n`;
-  return s.slice(0, kb * 1024);
-}
 
 function stats(xs: readonly number[]): { n: number; p50: number; p95: number; p99: number; max: number } {
   const s = [...xs].sort((a, b) => a - b);

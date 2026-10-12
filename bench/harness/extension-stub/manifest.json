@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Nearside M0 offscreen spike",
+  "description": "HARNESS ONLY: verifies offscreen-document model loading and cross-origin isolation (PRD M0 checklist). Not the product extension.",
+  "version": "0.0.0",
+  "minimum_chrome_version": "120",
+  "background": { "service_worker": "sw.js", "type": "module" },
+  "permissions": ["offscreen"],
+  "cross_origin_embedder_policy": { "value": "require-corp" },
+  "cross_origin_opener_policy": { "value": "same-origin" },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  }
+}
