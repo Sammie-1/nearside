@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nearside.dev/schemas/pastebench/document/1",
+  "title": "PasteBench document",
+  "description": "One JSONL line. Span conventions: bench/pastebench/LABELLING.md. Mirrors src/schema.ts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "split", "template", "contentKind", "text", "spans"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-z]+-[0-9]{4,}$" },
+    "split": { "enum": ["synthetic", "hard-negative"] },
+    "template": { "type": "string", "minLength": 1 },
+    "contentKind": { "enum": ["log", "code", "config", "json", "csv", "prose", "mixed"] },
+    "text": { "type": "string" },
+    "spans": {
+      "description": "Sorted by start, non-overlapping, offsets in UTF-16 code units, end exclusive. Empty for hard negatives.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["start", "end", "type"],
+        "properties": {
+          "start": { "type": "integer", "minimum": 0 },
+          "end": { "type": "integer", "minimum": 1 },
+          "type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "AWS_ACCESS_KEY", "GCP_KEY", "AZURE_KEY", "AWS_SECRET_KEY", "API_KEY",
+                  "PRIVATE_KEY", "PASSWORD", "DB_USER", "DB_PASSWORD", "JWT", "BEARER_TOKEN",
+                  "SESSION_ID", "SECRET", "EMAIL", "PHONE", "PERSON", "ADDRESS", "SSN",
+                  "CARD_NUMBER", "IBAN", "NATIONAL_ID", "HOSTNAME", "IP_ADDRESS",
+                  "INTERNAL_URL", "RESOURCE_ID", "CUSTOMER_ID", "REDACTED"
+                ]
+              },
+              { "type": "string", "pattern": "^CUSTOM_[A-Z0-9]+(?:_[A-Z0-9]+)*$" }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -25,6 +25,7 @@ pnpm build       # all packages
 pnpm test        # unit tests (Vitest)
 pnpm lint        # ESLint (type-aware)
 pnpm typecheck   # tsc per package
+pnpm bench       # PasteBench rules-only baseline -> bench/results/*.json
 ```
 
 ## Layout
