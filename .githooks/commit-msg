@@ -1,0 +1,15 @@
+#!/bin/sh
+# Removes AI co-author / attribution lines from every commit message.
+# Enabled by: git config core.hooksPath .githooks  (see scripts/setup-git-hooks.sh)
+msg_file="$1"
+tmp="$(mktemp)"
+
+grep -v -i -E \
+  -e '^[[:space:]]*co-authored-by:.*(claude|anthropic)' \
+  -e 'generated with \[?claude' \
+  -e 'claude\.(ai|com)/(code|claude-code)' \
+  "$msg_file" > "$tmp" || true
+
+# Drop trailing blank lines left behind by the removed trailers.
+awk '{ l[NR] = $0 } END { n = NR; while (n > 0 && l[n] ~ /^[[:space:]]*$/) n--; for (i = 1; i <= n; i++) print l[i] }' "$tmp" > "$msg_file"
+rm -f "$tmp"
