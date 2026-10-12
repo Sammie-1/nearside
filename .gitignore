@@ -15,6 +15,7 @@ bench/pastebench/data/
 
 # Python (packages/model)
 .venv/
+packages/model/artifacts/
 __pycache__/
 *.pyc
 
@@ -31,3 +32,6 @@ Thumbs.db
 
 # Claude Code local-only settings
 .claude/settings.local.json
+
+# Harness-only extension stub build (bench/harness/src/build-extension.ts)
+bench/harness/extension-dist/
