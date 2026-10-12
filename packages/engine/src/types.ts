@@ -86,9 +86,30 @@ export interface ResolvedFinding extends Finding {
   readonly placeholder?: string;
 }
 
+/** Where a candidate sits, for checks RE2 cannot express (no lookaround). */
+export interface MatchContext {
+  readonly text: string;
+  readonly start: number;
+  readonly end: number;
+}
+
+/** Confirms a candidate (Luhn, mod-97, JWT header, context…). Must be pure and never throw. */
+export type Validator = (value: string, ctx: MatchContext) => boolean;
+
+/** One typed span inside a multi-capture match (e.g. user, password and host of a URI). */
+export interface Capture {
+  readonly type: EntityType;
+  /** Defaults to the rule's severity. */
+  readonly severity?: Severity;
+  readonly validate?: Validator;
+}
+
 /**
  * A detection rule (FR-DET-1). `pattern` must stay in the RE2-compatible subset (see re2.ts)
  * so the rule set can move to a WASM engine without rewrites.
+ *
+ * Spans: `captures` (one finding per participating named group), else `group`, else the
+ * whole match.
  */
 export interface Rule {
   readonly id: string;
@@ -99,10 +120,17 @@ export interface Rule {
   readonly pattern: string;
   /** Subset of `i`, `m`, `s`. `g` and `d` are always added by the engine. */
   readonly flags?: string;
-  /** Named capture group holding the sensitive part; the whole match when omitted. */
+  /** Named capture group holding the sensitive part. Exclusive with `captures`. */
   readonly group?: string;
+  /** Named groups emitted as separate typed findings. Exclusive with `group`. */
+  readonly captures?: Readonly<Record<string, Capture>>;
   readonly confidence: number;
   readonly subtype?: string;
-  /** Confirms a candidate (Luhn, mod-97, JWT header…). Receives the sensitive part only. */
-  readonly validate?: (value: string) => boolean;
+  /** Validates the `group` / whole-match value; with `captures`, the whole match. */
+  readonly validate?: Validator;
+  /**
+   * Prefilter: the rule only runs when the text contains at least one of these substrings
+   * (case-insensitive). Must be implied by the pattern, so skipping never loses a match.
+   */
+  readonly requires?: readonly string[];
 }
