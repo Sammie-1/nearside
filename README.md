@@ -23,9 +23,10 @@ sh scripts/setup-git-hooks.sh   # once per clone: enables .githooks/
 ```bash
 pnpm build       # all packages
 pnpm test        # unit tests (Vitest)
+pnpm test:e2e    # Playwright: mock AI sites, paste interception, network egress (needs Chrome)
 pnpm lint        # ESLint (type-aware)
 pnpm typecheck   # tsc per package
-pnpm bench       # PasteBench rules-only baseline -> bench/results/*.json
+pnpm bench       # PasteBench + paste-latency harness -> bench/results/*.json
 ```
 
 ## Layout

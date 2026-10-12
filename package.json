@@ -11,9 +11,10 @@
     "build": "pnpm -r --if-present build",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "pnpm --filter @nearside/harness test:e2e",
     "lint": "eslint .",
     "typecheck": "pnpm -r --if-present typecheck",
-    "bench": "pnpm --filter @nearside/pastebench bench"
+    "bench": "pnpm --filter @nearside/pastebench bench && pnpm --filter @nearside/harness bench"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

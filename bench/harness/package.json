@@ -1,0 +1,29 @@
+{
+  "name": "@nearside/harness",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Playwright harness: mock AI chat sites, paste interception spike, egress and latency tests.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsx --tsconfig tsconfig.json src/build.ts",
+    "serve": "tsx --tsconfig tsconfig.json src/server.ts",
+    "test:e2e": "playwright test --project=e2e",
+    "bench": "playwright test --project=bench",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@nearside/engine": "workspace:*",
+    "@nearside/pastebench": "workspace:*"
+  },
+  "devDependencies": {
+    "@lexical/plain-text": "^0.52.0",
+    "@playwright/test": "^1.64.0",
+    "esbuild": "^0.28.2",
+    "lexical": "^0.52.0",
+    "prosemirror-model": "^1.25.12",
+    "prosemirror-schema-basic": "^1.2.5",
+    "prosemirror-state": "^1.4.4",
+    "prosemirror-view": "^1.42.6"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Browser bundles (sites, interceptor, worker) and Node tooling (build, server, tests).
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "noEmit": true,
+    "paths": {
+      "@nearside/engine": ["../../packages/engine/src/index.ts"],
+      "@nearside/pastebench": ["../pastebench/src/index.ts"]
+    }
+  },
+  "include": ["src", "tests", "playwright.config.ts"]
+}
