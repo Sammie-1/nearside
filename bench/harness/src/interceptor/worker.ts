@@ -21,7 +21,7 @@ const WARMUP_LINES = [
   "AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE password=WarmUp-Fake-123",
   "postgres://warm:Fake-Pw-9x@db.warm.internal:5432/app jane.warm@acme-mail.io",
   "Authorization: Bearer Zk3pQ9vX2mL7nB4wR8tY1aS5 +44 20 7946 0123 10.1.2.3",
-  "ghp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa cus_WarmUpFake1234 4111111111111111",
+  `ghp_${"a".repeat(36)} cus_WarmUpFake1234 4111111111111111`, // built, never a literal token
   "INFO request_id=550e8400-e29b-41d4-a716-446655440000 status=200 duration_ms=12",
 ];
 const warmText = WARMUP_LINES.join("\n").repeat(40);

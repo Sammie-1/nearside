@@ -3,12 +3,14 @@ import { ESCAPE_CHAR as E, unescapeLiterals } from "./placeholder.js";
 import { EMPTY_SCOPE, redact } from "./redact.js";
 import { compileRule, compileRules } from "./rule-engine.js";
 import type { CompiledRule } from "./rule-engine.js";
+import { BASE32, fake } from "./rules/__cases__/fake.js";
 import { awsAccessKeyId } from "./rules/cloud-keys.js";
 import type { Rule } from "./types.js";
 
 const AWS = compileRule(awsAccessKeyId);
 const KEY_A = "AKIAIOSFODNN7EXAMPLE";
-const KEY_B = "ASIAEXAMPLEFAKEKEY23";
+// Built at runtime: a literal provider-format fake triggers secret-scanning alerts.
+const KEY_B = `ASIA${fake(16, BASE32, 7)}`;
 
 const testRule = (patch: Partial<Rule> & Pick<Rule, "id" | "pattern">): CompiledRule =>
   compileRule({ type: "SECRET", severity: "high", description: "test", confidence: 0.9, ...patch });
