@@ -30,8 +30,10 @@ describe.each(BUILTIN_RULES.map((r) => [r.id, r] as const))("rule %s", (id, rule
   });
 
   it.each(cases?.positives ?? [])("flags $match", ({ text, match }) => {
-    const found = runRules(text, compiled).map((f) => text.slice(f.start, f.end));
-    expect(found).toEqual([match]);
+    const found = runRules(text, compiled)
+      .sort((a, b) => a.start - b.start)
+      .map((f) => text.slice(f.start, f.end));
+    expect(found).toEqual(typeof match === "string" ? [match] : match);
   });
 
   it.each(cases?.negatives ?? [])("ignores %s", (text) => {

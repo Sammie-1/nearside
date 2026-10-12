@@ -1,6 +1,12 @@
-// Cloud provider access keys (PRD § Detection taxonomy: Cloud access key, Critical).
+// Cloud provider credentials (PRD § Detection taxonomy: Cloud access key / Cloud secret key,
+// Critical). Prefix-anchored where the provider has a prefix; context-anchored otherwise.
 
 import type { Rule } from "../types.js";
+import { all, bounded, randomLooking } from "./helpers.js";
+
+const B64_CHAR = /[A-Za-z0-9/+]/;
+/** `key = value`, `key: value`, `"key": "value"`, `key => 'value'`. */
+const ASSIGN = `["']?\\s*(?:[:=]|=>)\\s*["']?`;
 
 export const awsAccessKeyId: Rule = {
   id: "aws-access-key-id",
@@ -13,4 +19,120 @@ export const awsAccessKeyId: Rule = {
   confidence: 0.99,
 };
 
-export const CLOUD_KEY_RULES: readonly Rule[] = [awsAccessKeyId];
+export const awsSecretAccessKey: Rule = {
+  id: "aws-secret-access-key",
+  type: "AWS_SECRET_KEY",
+  severity: "critical",
+  description: "40-char base64 AWS secret key next to an aws secret key name.",
+  pattern: `(?:aws_?secret_?access_?key|aws_?secret_?key|secret_?access_?key)${ASSIGN}(?<secret>[A-Za-z0-9/+]{40})`,
+  flags: "i",
+  group: "secret",
+  confidence: 0.97,
+  validate: all(bounded(B64_CHAR), randomLooking(4, 40)),
+};
+
+export const awsSessionToken: Rule = {
+  id: "aws-session-token",
+  type: "SESSION_ID",
+  severity: "critical",
+  subtype: "aws-session-token",
+  description: "STS session token (long base64) assigned to aws_session_token.",
+  pattern: `aws_?session_?token${ASSIGN}(?<secret>[A-Za-z0-9/+=]{100,})`,
+  flags: "i",
+  group: "secret",
+  confidence: 0.95,
+  validate: randomLooking(4, 100),
+};
+
+export const gcpApiKey: Rule = {
+  id: "gcp-api-key",
+  type: "GCP_KEY",
+  severity: "critical",
+  description: "Google API key: AIza + 35 base64url chars.",
+  pattern: "AIza[0-9A-Za-z_-]{35}",
+  confidence: 0.98,
+  validate: bounded(),
+};
+
+export const gcpOauthClientSecret: Rule = {
+  id: "gcp-oauth-client-secret",
+  type: "GCP_KEY",
+  severity: "critical",
+  subtype: "oauth-client-secret",
+  description: "Google OAuth client secret: GOCSPX- + 28 base64url chars.",
+  pattern: "GOCSPX-[A-Za-z0-9_-]{28}",
+  confidence: 0.98,
+  validate: bounded(),
+};
+
+export const azureStorageAccountKey: Rule = {
+  id: "azure-storage-account-key",
+  type: "AZURE_KEY",
+  severity: "critical",
+  subtype: "storage-account-key",
+  description: "AccountKey= in an Azure Storage connection string (88-char base64).",
+  pattern: "AccountKey=(?<secret>[A-Za-z0-9+/]{86}==)",
+  flags: "i",
+  group: "secret",
+  confidence: 0.98,
+  validate: bounded(B64_CHAR),
+};
+
+export const azureSasSignature: Rule = {
+  id: "azure-sas-signature",
+  type: "AZURE_KEY",
+  severity: "critical",
+  subtype: "sas-signature",
+  description: "sig= query parameter of a shared access signature URL.",
+  pattern: "[?&]sig=(?<secret>[A-Za-z0-9%+/=]{30,})",
+  group: "secret",
+  confidence: 0.9,
+};
+
+const AZ_SECRET_CHAR = /[A-Za-z0-9_~.-]/;
+
+export const azureAdClientSecret: Rule = {
+  id: "azure-ad-client-secret",
+  type: "AZURE_KEY",
+  severity: "critical",
+  subtype: "client-secret",
+  description: "Microsoft Entra ID (Azure AD) client secret: 3 chars, digit, Q~, 31–34 chars.",
+  pattern: "[A-Za-z0-9_~.-]{3}[0-9]Q~[A-Za-z0-9_~.-]{31,34}",
+  confidence: 0.95,
+  validate: bounded(AZ_SECRET_CHAR),
+};
+
+export const alibabaAccessKeyId: Rule = {
+  id: "alibaba-access-key-id",
+  type: "API_KEY",
+  severity: "critical",
+  subtype: "alibaba",
+  description: "Alibaba Cloud AccessKey ID: LTAI + 12–20 alphanumerics.",
+  pattern: "LTAI[A-Za-z0-9]{12,20}",
+  confidence: 0.9,
+  validate: bounded(/[A-Za-z0-9]/),
+};
+
+export const digitalOceanToken: Rule = {
+  id: "digitalocean-token",
+  type: "API_KEY",
+  severity: "critical",
+  subtype: "digitalocean",
+  description: "DigitalOcean personal/OAuth/refresh token: do[opr]_v1_ + 64 hex.",
+  pattern: "do[opr]_v1_[a-f0-9]{64}",
+  confidence: 0.99,
+  validate: bounded(),
+};
+
+export const CLOUD_KEY_RULES: readonly Rule[] = [
+  awsAccessKeyId,
+  awsSecretAccessKey,
+  awsSessionToken,
+  gcpApiKey,
+  gcpOauthClientSecret,
+  azureStorageAccountKey,
+  azureSasSignature,
+  azureAdClientSecret,
+  alibabaAccessKeyId,
+  digitalOceanToken,
+];

@@ -4,8 +4,8 @@
 
 export interface PositiveCase {
   readonly text: string;
-  /** The exact substring the rule must flag. */
-  readonly match: string;
+  /** The exact substring(s) the rule must flag, in text order. */
+  readonly match: string | readonly string[];
 }
 
 export interface RuleCases {

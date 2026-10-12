@@ -69,7 +69,8 @@ const PEM_END = /-----END ([A-Z0-9 ]+)-----$/;
  * encrypted legacy keys, `Name: value` header lines).
  */
 export function isPemBlockValid(block: string): boolean {
-  const text = block.trim();
+  // Keys embedded in JSON (e.g. GCP service-account files) use literal `\n` escapes.
+  const text = block.replace(/\\r\\n|\\n/g, "\n").trim();
   const begin = PEM_BEGIN.exec(text);
   const end = PEM_END.exec(text);
   if (!begin?.[1] || !end?.[1] || begin[1] !== end[1]) return false;
