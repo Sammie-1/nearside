@@ -10,7 +10,7 @@ import type { Template } from "./templates/types.js";
 import { Gen } from "./values.js";
 
 /** Bump when templates or value generators change output for the same seed. */
-export const GENERATOR_VERSION = "0.1.0";
+export const GENERATOR_VERSION = "0.2.0";
 
 export interface GenerateOptions {
   readonly seed: number;

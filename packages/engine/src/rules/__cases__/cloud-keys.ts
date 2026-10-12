@@ -1,10 +1,14 @@
 import { inContexts } from "./contexts.js";
-import { ALNUM, B64, B64URL, HEX, fake } from "./fake.js";
+import { ALNUM, B64, B64URL, BASE32, HEX, fake } from "./fake.js";
 import type { RuleCases } from "./types.js";
 
 // AKIAIOSFODNN7EXAMPLE / wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY are AWS's documented
-// example pair; everything else comes from the seeded generator.
+// example pair; everything else comes from the seeded generator at runtime. Never type a
+// provider-format fake as a literal: secret scanners (GitHub's included) cannot tell it from
+// a real key and raise public-leak alerts.
 const AWS_DOC_SECRET = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY";
+const awsKeyId = (prefix: "AKIA" | "ASIA", seed: number): string =>
+  `${prefix}${fake(16, BASE32, seed)}`;
 const awsSecret = (seed: number): string => fake(40, B64, seed);
 const awsSession = (seed: number): string => fake(356, B64, seed);
 const gcpKey = (seed: number): string => `AIza${fake(35, B64URL, seed)}`;
@@ -26,13 +30,13 @@ export const CLOUD_KEY_CASES: Readonly<Record<string, RuleCases>> = {
     positives: [
       { text: "AKIAIOSFODNN7EXAMPLE", match: "AKIAIOSFODNN7EXAMPLE" },
       { text: "AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE", match: "AKIAIOSFODNN7EXAMPLE" },
-      { text: '{"aws_access_key_id": "ASIAEXAMPLEFAKEKEY23"}', match: "ASIAEXAMPLEFAKEKEY23" },
+      { text: `{"aws_access_key_id": "${awsKeyId("ASIA", 1)}"}`, match: awsKeyId("ASIA", 1) },
       {
-        text: "aws configure set aws_access_key_id AKIAFAKEFAKEFAKE2345 --profile ci",
-        match: "AKIAFAKEFAKEFAKE2345",
+        text: `aws configure set aws_access_key_id ${awsKeyId("AKIA", 2)} --profile ci`,
+        match: awsKeyId("AKIA", 2),
       },
-      { text: "key=(AKIAZZZZEXAMPLE77777)", match: "AKIAZZZZEXAMPLE77777" },
-      { text: "export AWS_ACCESS_KEY_ID='ASIA2345672345672345'", match: "ASIA2345672345672345" },
+      { text: `key=(${awsKeyId("AKIA", 3)})`, match: awsKeyId("AKIA", 3) },
+      { text: `export AWS_ACCESS_KEY_ID='${awsKeyId("ASIA", 4)}'`, match: awsKeyId("ASIA", 4) },
     ],
     negatives: [
       "AKIAIOSFODNN7EXAMPL", // 15 chars after the prefix
@@ -80,7 +84,7 @@ secret_key: ${awsSecret(12)}`, match: awsSecret(12) },
         text: `boto3.client("s3", aws_access_key_id=key_id, secret_key="${awsSecret(13)}")`,
         match: awsSecret(13),
       },
-      { text: `ASIA2345672345672345\nSECRET_KEY=${awsSecret(14)}`, match: awsSecret(14) },
+      { text: `${awsKeyId("ASIA", 5)}\nSECRET_KEY=${awsSecret(14)}`, match: awsSecret(14) },
       { text: `# aws creds\nsecretKey: '${awsSecret(15)}'`, match: awsSecret(15) },
     ],
     negatives: [

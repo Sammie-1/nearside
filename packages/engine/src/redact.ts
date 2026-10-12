@@ -11,8 +11,8 @@ import {
 } from "./placeholder.js";
 import { runRules } from "./rule-engine.js";
 import type { CompiledRule } from "./rule-engine.js";
-import { DEFAULT_ACTION, ENTITY_TYPES } from "./types.js";
-import type { ResolvedFinding } from "./types.js";
+import { DEFAULT_ACTION, ENTITY_TYPES, SEVERITY_RANK } from "./types.js";
+import type { Finding, ResolvedFinding, Span } from "./types.js";
 
 /**
  * Per-conversation placeholder state. `byKey` maps an opaque value key to its placeholder,
@@ -29,7 +29,13 @@ export const EMPTY_SCOPE: ScopeState = { counters: {}, byKey: new Map() };
 /** Key used to find an existing placeholder for a value. The vault passes an HMAC here. */
 export type ValueKeyFn = (type: string, value: string) => string;
 
-export const plainValueKey: ValueKeyFn = (type, value) => `${type}\u0000${value}`;
+/**
+ * The value alone: "the same original value always maps to the same placeholder" (PRD §
+ * Detection taxonomy), even when detected as two types (POSTGRES_PASSWORD vs. the password
+ * inside DATABASE_URL). The first occurrence's type names the placeholder, and the AI can
+ * see that both places hold the same value.
+ */
+export const plainValueKey: ValueKeyFn = (_type, value) => value;
 
 export interface RedactOptions {
   readonly rules: readonly CompiledRule[];
@@ -74,9 +80,11 @@ export function redact(text: string, options: RedactOptions): RedactResult {
   }
 
   const candidates = runRules(text, rules).filter((f) => !literals.some((l) => overlaps(l, f)));
+  const resolved = resolveOverlaps(candidates);
+  const all = resolveOverlaps([...resolved, ...propagate(text, resolved, literals)]);
 
   const findings: ResolvedFinding[] = [];
-  for (const f of resolveOverlaps(candidates)) {
+  for (const f of all) {
     const action = DEFAULT_ACTION[f.severity];
     if (action === "flag") {
       findings.push({ ...f, action });
@@ -95,6 +103,57 @@ export function redact(text: string, options: RedactOptions): RedactResult {
   }
 
   return { sanitized: applyEdits(text, edits), findings, scope: { counters, byKey } };
+}
+
+/**
+ * Shorter values (e.g. DB user "app", "admin") would also hit unrelated words and paths, so
+ * they are only redacted where a rule found them. Known gap, measured by PasteBench.
+ */
+export const MIN_PROPAGATED_LENGTH = 6;
+const WORD = /[A-Za-z0-9_]/;
+const JOINER = /[.-]/;
+
+/** True when the occurrence is glued to more of a token: `x_abc`, `npm.pkg.github.com`. */
+function gluedAt(text: string, start: number, end: number): boolean {
+  const before = text.charAt(start - 1);
+  const after = text.charAt(end);
+  return (
+    WORD.test(before) ||
+    WORD.test(after) ||
+    (JOINER.test(before) && WORD.test(text.charAt(start - 2))) ||
+    (JOINER.test(after) && WORD.test(text.charAt(end + 1)))
+  );
+}
+
+/**
+ * A value redacted in one place must not survive elsewhere in the same paste
+ * (`POSTGRES_USER: svc_billing` next to a URI whose user was redacted). Every other
+ * whole-token occurrence of a Critical or High value becomes a finding of the same type;
+ * overlaps are resolved after. Medium values (internal hosts, private IPs) are found
+ * wherever they occur by their own rules, and a public host redacted only because it sat
+ * in a credentialed URL should not be scrubbed from every other mention.
+ */
+function propagate(
+  text: string,
+  findings: readonly Finding[],
+  literals: readonly Span[],
+): Finding[] {
+  const out: Finding[] = [];
+  const seen = new Set<string>();
+  for (const f of findings) {
+    if (SEVERITY_RANK[f.severity] < SEVERITY_RANK.high) continue;
+    const value = text.slice(f.start, f.end);
+    if (value.length < MIN_PROPAGATED_LENGTH || seen.has(value)) continue;
+    seen.add(value);
+    for (let i = text.indexOf(value); i !== -1; i = text.indexOf(value, i + 1)) {
+      const span = { start: i, end: i + value.length };
+      if (findings.some((g) => g.start === span.start && g.end === span.end)) continue;
+      if (gluedAt(text, span.start, span.end)) continue;
+      if (literals.some((l) => overlaps(l, span))) continue;
+      out.push({ ...f, ...span, detector: `${f.detector}+propagated` });
+    }
+  }
+  return out;
 }
 
 /** Applies non-overlapping edits; zero-width edits are insertions. */

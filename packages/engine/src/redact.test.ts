@@ -3,12 +3,14 @@ import { ESCAPE_CHAR as E, unescapeLiterals } from "./placeholder.js";
 import { EMPTY_SCOPE, redact } from "./redact.js";
 import { compileRule, compileRules } from "./rule-engine.js";
 import type { CompiledRule } from "./rule-engine.js";
+import { BASE32, fake } from "./rules/__cases__/fake.js";
 import { awsAccessKeyId } from "./rules/cloud-keys.js";
 import type { Rule } from "./types.js";
 
 const AWS = compileRule(awsAccessKeyId);
 const KEY_A = "AKIAIOSFODNN7EXAMPLE";
-const KEY_B = "ASIAEXAMPLEFAKEKEY23";
+// Built at runtime: a literal provider-format fake triggers secret-scanning alerts.
+const KEY_B = `ASIA${fake(16, BASE32, 7)}`;
 
 const testRule = (patch: Partial<Rule> & Pick<Rule, "id" | "pattern">): CompiledRule =>
   compileRule({ type: "SECRET", severity: "high", description: "test", confidence: 0.9, ...patch });
@@ -43,6 +45,14 @@ describe("redact (FR-RH-1)", () => {
     const r = redact("nothing to see here", { rules: [AWS, EMAIL] });
     expect(r.sanitized).toBe("nothing to see here");
     expect(r.findings).toEqual([]);
+  });
+
+  it("gives one value one placeholder even when two rules type it differently", () => {
+    const pw = testRule({ id: "test-pw", type: "PASSWORD", pattern: "PW=(?<v>\\S+)", group: "v" });
+    const db = testRule({ id: "test-db", type: "DB_PASSWORD", pattern: "db://u:(?<v>[^@\\s]+)@", group: "v" });
+    const r = redact("PW=hunter2fake\ndb://u:hunter2fake@h", { rules: [pw, db] });
+    expect(r.sanitized).toBe("PW=<PASSWORD_1>\ndb://u:<PASSWORD_1>@h");
+    expect(r.findings.map((f) => f.type)).toEqual(["PASSWORD", "DB_PASSWORD"]);
   });
 
   it("handles findings at both ends of the text", () => {
@@ -108,6 +118,42 @@ describe("placeholder-shaped text in the paste (FR-DET-5)", () => {
 
   it("does not put unknown type names from the paste into scope counters", () => {
     expect(redact("<FOO_BAR_3> FOO_9", { rules: [AWS] }).scope.counters).toEqual({});
+  });
+});
+
+describe("propagation: a redacted value is redacted everywhere in the paste", () => {
+  const assigned = testRule({ id: "test-assigned", pattern: "key=(?<v>\\S+)", group: "v" });
+
+  it("replaces other whole-token occurrences with the same placeholder", () => {
+    const r = redact("key=abc123xyz\nretrying with abc123xyz, then 'abc123xyz'", { rules: [assigned] });
+    expect(r.sanitized).toBe("key=<SECRET_1>\nretrying with <SECRET_1>, then '<SECRET_1>'");
+    expect(r.findings.map((f) => f.detector)).toEqual([
+      "rule:test-assigned",
+      "rule:test-assigned+propagated",
+      "rule:test-assigned+propagated",
+    ]);
+  });
+
+  it("ignores occurrences inside longer tokens and values shorter than the minimum", () => {
+    expect(redact("key=abc123xyz abc123xyz9 x_abc123xyz", { rules: [assigned] }).sanitized).toBe(
+      "key=<SECRET_1> abc123xyz9 x_abc123xyz",
+    );
+    expect(redact("key=app /srv/app", { rules: [assigned] }).sanitized).toBe("key=<SECRET_1> /srv/app");
+  });
+
+  it("does not propagate Medium or flag-only findings", () => {
+    const ip = testRule({ id: "test-ip", type: "IP_ADDRESS", severity: "low", pattern: "ip=(?<v>\\S+)", group: "v" });
+    expect(redact("ip=203.0.113.9 203.0.113.9", { rules: [ip] }).findings).toHaveLength(1);
+    const host = testRule({ id: "test-host", type: "HOSTNAME", severity: "medium", pattern: "@(?<v>[a-z.]+)/", group: "v" });
+    expect(redact("x:y@github.com/a see github.com", { rules: [host] }).sanitized).toBe(
+      "x:y@<HOSTNAME_1>/a see github.com",
+    );
+  });
+
+  it("does not match inside dotted or dashed tokens", () => {
+    expect(
+      redact("key=abc123xyz npm.abc123xyz.io abc123xyz-2 end abc123xyz.", { rules: [assigned] }).sanitized,
+    ).toBe("key=<SECRET_1> npm.abc123xyz.io abc123xyz-2 end <SECRET_1>.");
   });
 });
 

@@ -471,6 +471,7 @@ The vault is a local, encrypted, per-conversation map from placeholder to origin
 - If the paste already contains text matching `<[A-Z_]+_\d+>`, those literals are escaped to `<​TYPE_N>` (zero-width space, U+200B, after `<`) and restored on copy-out, so they are never confused with real placeholders. Escaping is exactly reversible: it adds one U+200B to every `<`+U+200B*+`TYPE_N>` literal, and unescaping removes one.
 - Exception: a literal that is already a placeholder of the current scope (e.g. the user re-pastes part of an AI answer) is a real placeholder; it passes through unescaped and is not a finding (FR-DET-5).
 - Number reservation: because an AI may drop the invisible character when echoing, escaping alone cannot prevent a mis-restore. For known entity types, any literal `TYPE_N` in the paste (bracketed or bare, any case) raises that type's counter to at least `N`, so the scope never allocates a placeholder that collides with user text.
+- Propagation: once a Critical or High value is redacted anywhere in a paste, every other whole-token occurrence of it (≥ 6 characters) gets the same placeholder, e.g. `POSTGRES_USER: svc_billing` next to a URI whose user was redacted. Medium values are replaced where their own rules find them. The placeholder key is the value alone, so one value detected as two types (`POSTGRES_PASSWORD` and the password inside `DATABASE_URL`) shares one placeholder.
 - Counters continue across pastes in the same scope, so a second paste's new email becomes `<EMAIL_3>`, not a reused number.
 
 ### Rehydration matching
