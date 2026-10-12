@@ -30,6 +30,11 @@ export const CONNECTION_STRING_CASES: Readonly<Record<string, RuleCases>> = {
         text: `amqp://guest:pa@ss${pw(6)}@mq.acme.internal/vhost`,
         match: ["guest", `pa@ss${pw(6)}`, "mq.acme.internal"],
       },
+      {
+        // Unencoded '#' in the password (PasteBench v0.1 leak).
+        text: "DATABASE_URL=postgres://app:yaC#CAvKD679@db.acme.internal:5432/app",
+        match: ["app", "yaC#CAvKD679", "db.acme.internal"],
+      },
     ],
     negatives: [
       "postgres://localhost:5432/app",

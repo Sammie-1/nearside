@@ -43,6 +43,7 @@ export const CLOUD_KEY_CASES: Readonly<Record<string, RuleCases>> = {
       "XAKIAIOSFODNN7EXAMPLE", // embedded in a longer token
       "AIDAIOSFODNN7EXAMPLE", // IAM user unique ID, not a credential
       "AROAIOSFODNN7EXAMPLE", // IAM role unique ID, not a credential
+      "AKIAXXXXXXXXXXXXXXXX", // documentation placeholder (PasteBench v0.1)
     ],
   },
 
@@ -61,6 +62,33 @@ export const CLOUD_KEY_CASES: Readonly<Record<string, RuleCases>> = {
       `aws_secret_access_key = ${"A".repeat(40)}`, // no entropy
       `token = ${awsSecret(8)}`, // no aws secret key name
       "aws_secret_access_key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}",
+    ],
+  },
+
+  "aws-secret-key-in-context": {
+    positives: [
+      {
+        text: `provider "aws" {
+  access_key = "AKIAIOSFODNN7EXAMPLE"
+  secret_key = "${AWS_DOC_SECRET}"
+}`,
+        match: AWS_DOC_SECRET,
+      },
+      { text: `aws configure
+secret_key: ${awsSecret(12)}`, match: awsSecret(12) },
+      {
+        text: `boto3.client("s3", aws_access_key_id=key_id, secret_key="${awsSecret(13)}")`,
+        match: awsSecret(13),
+      },
+      { text: `ASIA2345672345672345\nSECRET_KEY=${awsSecret(14)}`, match: awsSecret(14) },
+      { text: `# aws creds\nsecretKey: '${awsSecret(15)}'`, match: awsSecret(15) },
+    ],
+    negatives: [
+      `secret_key = "${awsSecret(16)}"`, // no AWS context
+      `# django\nSECRET_KEY = "${awsSecret(17)}"`,
+      `aws\nsecret_key = "${fake(39, B64, 18)}"`, // 39 chars
+      `aws\nsecret_key = "${"A".repeat(40)}"`, // no entropy
+      "aws\nsecret_key = var.aws_secret_key",
     ],
   },
 

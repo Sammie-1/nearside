@@ -1,7 +1,8 @@
 // Cloud provider credentials (PRD § Detection taxonomy: Cloud access key / Cloud secret key,
 // Critical). Prefix-anchored where the provider has a prefix; context-anchored otherwise.
 
-import type { Rule } from "../types.js";
+import { shannonEntropy } from "../entropy.js";
+import type { Rule, Validator } from "../types.js";
 import { all, bounded, randomLooking } from "./helpers.js";
 
 const B64_CHAR = /[A-Za-z0-9/+]/;
@@ -17,6 +18,8 @@ export const awsAccessKeyId: Rule = {
     "Other AWS prefixes (AIDA, AROA, …) are unique IDs, not credentials.",
   pattern: "\\b(?:AKIA|ASIA)[A-Z2-7]{16}\\b",
   confidence: 0.99,
+  // Real IDs are random; AKIAXXXXXXXXXXXXXXXX-style doc placeholders are not.
+  validate: (v) => shannonEntropy(v.slice(4)) >= 2.5,
 };
 
 export const awsSecretAccessKey: Rule = {
@@ -29,6 +32,23 @@ export const awsSecretAccessKey: Rule = {
   group: "secret",
   confidence: 0.97,
   validate: all(bounded(B64_CHAR), randomLooking(4, 40)),
+};
+
+/** An AWS hint within 400 chars before the match: provider "aws", aws_*, or a key ID. */
+const awsContext: Validator = (_v, { text, start }) =>
+  /\baws\b|aws_|AKIA[A-Z2-7]{16}|ASIA[A-Z2-7]{16}/i.test(text.slice(Math.max(0, start - 400), start));
+
+export const awsSecretKeyInContext: Rule = {
+  id: "aws-secret-key-in-context",
+  type: "AWS_SECRET_KEY",
+  severity: "critical",
+  description:
+    "40-char base64 secret assigned to a bare secret_key (Terraform, boto) with AWS context nearby.",
+  pattern: `\\bsecret_?key${ASSIGN}(?<secret>[A-Za-z0-9/+]{40})`,
+  flags: "i",
+  group: "secret",
+  confidence: 0.93,
+  validate: all(bounded(B64_CHAR), randomLooking(4, 40), awsContext),
 };
 
 export const awsSessionToken: Rule = {
@@ -127,6 +147,7 @@ export const digitalOceanToken: Rule = {
 export const CLOUD_KEY_RULES: readonly Rule[] = [
   awsAccessKeyId,
   awsSecretAccessKey,
+  awsSecretKeyInContext,
   awsSessionToken,
   gcpApiKey,
   gcpOauthClientSecret,

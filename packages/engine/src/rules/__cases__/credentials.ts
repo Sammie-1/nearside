@@ -91,6 +91,23 @@ export const CREDENTIAL_CASES: Readonly<Record<string, RuleCases>> = {
     ],
   },
 
+  "redis-cli-password": {
+    positives: [
+      { text: "redis-cli -h 10.0.0.5 -a FakeRedis1 ping", match: "FakeRedis1" },
+      { text: "$ redis-cli -a 'fake pw 2' --no-auth-warning", match: "fake pw 2" },
+      { text: 'redis-cli --pass "FakeRedis3" info', match: "FakeRedis3" },
+      { text: "docker exec cache redis-cli -a FakeRedis4 KEYS '*'", match: "FakeRedis4" },
+      { text: "redis-cli -n 2 -a FakeRedis5", match: "FakeRedis5" },
+    ],
+    negatives: [
+      "redis-cli -h cache -p 6379 ping",
+      "redis-cli -a $REDIS_PASSWORD ping",
+      "redis-cli --askpass",
+      "valkey -a FakePw ping",
+      "redis-cli -a",
+    ],
+  },
+
   "cli-password-flag": {
     positives: [
       { text: "app --password=FakePw1 --user admin", match: "FakePw1" },
@@ -134,6 +151,8 @@ export const CREDENTIAL_CASES: Readonly<Record<string, RuleCases>> = {
       { text: `const githubToken = "${hi(4, 36)}";`, match: hi(4, 36) },
       { text: `SIGNING_KEY := "${fake(44, B64, 5)}"`, match: fake(44, B64, 5) },
       { text: `credentials = ${hi(6, 30)}`, match: hi(6, 30) },
+      { text: `pagerduty:\n  routing_key: ${fake(32, HEX, 7)}`, match: fake(32, HEX, 7) },
+      { text: `LICENSE_KEY="${hi(8, 28)}"`, match: hi(8, 28) },
     ],
     negatives: [
       "token: string",
@@ -144,6 +163,10 @@ export const CREDENTIAL_CASES: Readonly<Record<string, RuleCases>> = {
       'secret_name = "prod-database-credentials-for-billing"',
       `token = "${"a".repeat(30)}"`,
       'access_token = "abcdefghijklmnopqrstuvwxyzABCD"', // no digit
+      'idempotency_key = "3f2b8c1e-9a4d-4c7e-8b2a-6d1f0e9c5a74"', // UUIDs are identifiers
+      'primary_key = "id"',
+      'cache_key = "user:profile:v2"',
+      "keyboard = layout-us-intl-2024-v1-qwerty",
     ],
   },
 

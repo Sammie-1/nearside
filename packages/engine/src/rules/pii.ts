@@ -22,17 +22,27 @@ const realEmail: Validator = (value) => {
   return !isReservedDomain(domain);
 };
 
+/**
+ * `ssh -p 22 deploy@host` / `scp f deploy@host:` are logins, not addresses; the host is left
+ * to the hostname rules. Only flags may sit between ssh and the login, so prose such as
+ * "ssh failed, contact jane@…" still counts as an email.
+ */
+const notRemoteLogin = notPrecededBy(
+  /\b(?:ssh|mosh)[ \t]+(?:-[A-Za-z]+[ \t]+(?:[^\s@-][^\s@]*[ \t]+)?)*|\b(?:scp|sftp|rsync)[ \t]+(?:[^\s@]+[ \t]+){0,6}/,
+);
+
 export const email: Rule = {
   id: "email",
   type: "EMAIL",
   severity: "high",
-  description: "Email address; reserved example/test domains and asset names excluded.",
+  description:
+    "Email address; reserved example/test domains, asset names and ssh/scp logins excluded.",
   // Bounded repeats (RFC 5321 local part ≤ 64, DNS label ≤ 63) keep matching linear on long
   // runs such as base64 blobs; unbounded `+` here was quadratic (see redos.test.ts).
   pattern:
     "[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\\.[A-Za-z0-9-]{1,63}){0,8}\\.[A-Za-z]{2,24}",
   confidence: 0.97,
-  validate: all(bounded(/[A-Za-z0-9-]/, /[A-Za-z0-9._%+-]/), realEmail),
+  validate: all(bounded(/[A-Za-z0-9-]/, /[A-Za-z0-9._%+-]/), realEmail, notRemoteLogin),
   requires: ["@"],
 };
 

@@ -12,8 +12,10 @@ const DB_SCHEMES =
 const OTHER_SCHEMES = "https?|ftps?|sftp|ssh|git|smtps?|imaps?|ldaps?|wss?";
 
 const USER = "(?<user>[^:/?#@\\s]*)";
-// Greedy, so a password containing '@' backtracks to the last '@' before the host.
-const PASSWORD = "(?<password>[^\\s/?#]+)";
+// Greedy, so a password containing '@' backtracks to the last '@' before the host. Raw '#'
+// and '?' are allowed: unencoded special characters in pasted URIs are common, and
+// stopping at them would leak the whole credential (PasteBench v0.1 finding).
+const PASSWORD = "(?<password>[^\\s/]+)";
 const HOST = "(?<host>[A-Za-z0-9.-]+|\\[[0-9A-Fa-f:]+\\])";
 
 /** Loopback and reserved (example/test) hosts reveal nothing and are kept for the AI. */

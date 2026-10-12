@@ -68,6 +68,19 @@ export const mysqlCliPassword: Rule = {
   confidence: 0.9,
 };
 
+export const redisCliPassword: Rule = {
+  id: "redis-cli-password",
+  type: "PASSWORD",
+  severity: "critical",
+  subtype: "cli",
+  description: "redis-cli -a <password> / --pass <password>.",
+  pattern:
+    "\\bredis-cli\\b[^\\n]*?\\s(?:-a|--pass)\\s+(?:'(?<sq>[^'\\n]+)'|\"(?<dq>[^\"\\n]+)\"|(?<bare>[^\\s'\"]+))",
+  captures: valueCaptures("PASSWORD", literalValue, bareLiteralValue),
+  confidence: 0.9,
+  requires: ["redis-cli"],
+};
+
 export const cliPasswordFlag: Rule = {
   id: "cli-password-flag",
   type: "PASSWORD",
@@ -94,13 +107,20 @@ export const curlUserPassword: Rule = {
   validate: literalValue,
 };
 
+// Any `*_key` / `*Key` name counts (routing_key, license_key, DD_APP_KEY): the entropy,
+// digit and non-UUID checks below keep primary_key / cache_key / idempotency_key out.
 const SECRET_KEYWORDS =
-  "secrets?|api[_-]?key|apikey|access[_-]?key|private[_-]?key|auth[_-]?token|" +
-  "access[_-]?token|refresh[_-]?token|client[_-]?secret|secret[_-]?key|signing[_-]?key|" +
-  "encryption[_-]?key|token|credentials?";
+  "secrets?|apikey|key|auth[_-]?token|access[_-]?token|refresh[_-]?token|" +
+  "client[_-]?secret|token|credentials?";
 
-/** PRD fusion policy for entropy candidates: ≥ 3.5 bits/char, ≥ 20 chars, plus a digit. */
-const highEntropy: Validator = (v) => looksRandom(v) && /[0-9]/.test(v) && /[A-Za-z]/.test(v);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * PRD fusion policy for entropy candidates: ≥ 3.5 bits/char (3.0 for hex), ≥ 20 chars, plus
+ * a digit and a letter. UUIDs are identifiers (request / idempotency IDs), not secrets.
+ */
+const highEntropy: Validator = (v) =>
+  looksRandom(v) && /[0-9]/.test(v) && /[A-Za-z]/.test(v) && !UUID.test(v);
 
 export const genericSecretAssignment: Rule = {
   id: "generic-secret-assignment",
@@ -201,6 +221,7 @@ export const CREDENTIAL_RULES: readonly Rule[] = [
   passwordAssignment,
   sqlPassword,
   mysqlCliPassword,
+  redisCliPassword,
   cliPasswordFlag,
   curlUserPassword,
   npmrcAuthToken,

@@ -17,6 +17,7 @@ export const PII_CASES: Readonly<Record<string, RuleCases>> = {
       { text: "42,Mei Chen,mei.chen@acme-retail.com,TX", match: "mei.chen@acme-retail.com" },
       { text: "From: Support <help@acme-desk.io>", match: "help@acme-desk.io" },
       { text: "mailto:sam@acme-ops.net?subject=hi", match: "sam@acme-ops.net" },
+      { text: "ssh failed, contact jane@acme-ops.io", match: "jane@acme-ops.io" },
     ],
     negatives: [
       "jane@example.com",
@@ -26,6 +27,8 @@ export const PII_CASES: Readonly<Record<string, RuleCases>> = {
       "ssh deploy@10.0.0.5",
       "user@localhost",
       "qa@acme.test",
+      "ssh -p 2222 -i ~/.ssh/ci deploy@build-01.acme-ci.io", // logins (PasteBench v0.1)
+      "scp dump.sql backup@files.acme-ops.io:/tmp/",
     ],
   },
 
