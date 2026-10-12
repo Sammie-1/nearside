@@ -1,2 +1,25 @@
-// Public API of @nearside/engine. Populated from M0 step 1 (FR-DET-1, FR-RH-1).
-export {};
+// Public API of @nearside/engine.
+
+export * from "./types.js";
+export * from "./placeholder.js";
+export * from "./validators.js";
+export * from "./base64url.js";
+export { findRe2Issues, type Re2Issue } from "./re2.js";
+export {
+  compileRule,
+  compileRules,
+  runRules,
+  RuleCompileError,
+  type CompiledRule,
+} from "./rule-engine.js";
+export { overlaps, resolveOverlaps } from "./fusion.js";
+export {
+  redact,
+  EMPTY_SCOPE,
+  plainValueKey,
+  type RedactOptions,
+  type RedactResult,
+  type ScopeState,
+  type ValueKeyFn,
+} from "./redact.js";
+export { BUILTIN_RULES } from "./rules/index.js";
