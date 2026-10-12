@@ -1,0 +1,5 @@
+# LF everywhere so shell hooks and fixtures behave the same on Windows.
+* text=auto eol=lf
+*.png binary
+*.wasm binary
+*.onnx binary
