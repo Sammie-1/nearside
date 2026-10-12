@@ -33,10 +33,12 @@ export const POSITIVE_TEMPLATES: readonly Template[] = [
     kind: "config",
     build(b, g) {
       const pw = g.password();
-      b.t`services:\n  db:\n    image: postgres:16\n    environment:\n      POSTGRES_USER: ${g.dbUser()}\n`;
+      const user = g.dbUser();
+      // Same user in both places; every occurrence is labelled (LABELLING.md rule 4).
+      b.t`services:\n  db:\n    image: postgres:16\n    environment:\n      POSTGRES_USER: ${L("DB_USER", user)}\n`;
       b.t`      POSTGRES_PASSWORD: ${L("PASSWORD", pw)}\n    ports:\n      - "5432:5432"\n`;
       b.t`  api:\n    image: ${g.company()}/api:1.${g.int(0, 9)}.${g.int(0, 9)}\n    environment:\n`;
-      b.t`      DATABASE_URL: postgresql://${L("DB_USER", g.dbUser())}:${L("DB_PASSWORD", pw)}@${L("HOSTNAME", "db")}:5432/app\n`;
+      b.t`      DATABASE_URL: postgresql://${L("DB_USER", user)}:${L("DB_PASSWORD", pw)}@${L("HOSTNAME", "db")}:5432/app\n`;
       b.t`      AWS_ACCESS_KEY_ID: ${L("AWS_ACCESS_KEY", g.awsAccessKeyId())}\n`;
       if (g.chance(0.6)) b.t`      OPENAI_API_KEY: ${L("API_KEY", g.openaiKey())}\n`;
       b.t`    depends_on: [db]\n`;
