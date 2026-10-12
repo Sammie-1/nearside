@@ -23,3 +23,10 @@ export {
   type ValueKeyFn,
 } from "./redact.js";
 export { BUILTIN_RULES } from "./rules/index.js";
+export {
+  WordPieceTokenizer,
+  chunkTokens,
+  type Chunk,
+  type Encoding,
+  type TokenizerOptions,
+} from "./tokenizer.js";
