@@ -4,16 +4,49 @@
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, join, normalize } from "node:path";
-import { DIST, PORT } from "./paths.js";
+import { DIST, MODEL_ARTIFACTS, ORT_DIST, PORT } from "./paths.js";
 
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
   ".map": "application/json",
+  ".json": "application/json",
+  ".wasm": "application/wasm",
+  ".txt": "text/plain; charset=utf-8",
+  ".onnx": "application/octet-stream",
 };
+
+/**
+ * Cross-origin isolation (COOP + COEP) on every response, so ONNX Runtime Web can use
+ * SharedArrayBuffer for WASM threads. Everything served is same-origin, so nothing breaks.
+ */
+const ISOLATION = {
+  "cross-origin-opener-policy": "same-origin",
+  "cross-origin-embedder-policy": "require-corp",
+  "cross-origin-resource-policy": "same-origin",
+};
+
+/** URL prefix → directory. Model artifacts and ORT's WASM files are served read-only. */
+const MOUNTS: readonly (readonly [string, string])[] = [
+  ["/models/", MODEL_ARTIFACTS],
+  ["/ort/", ORT_DIST],
+  ["/", DIST],
+];
+
+function resolveFile(pathname: string): string | undefined {
+  const path = pathname === "/" ? "/textarea.html" : pathname;
+  for (const [prefix, dir] of MOUNTS) {
+    if (!path.startsWith(prefix)) continue;
+    const file = normalize(join(dir, decodeURIComponent(path.slice(prefix.length))));
+    return file.startsWith(normalize(dir)) ? file : undefined;
+  }
+  return undefined;
+}
 
 const server = createServer((req, res) => {
   const url = new URL(req.url ?? "/", "http://localhost");
+  for (const [k, v] of Object.entries(ISOLATION)) res.setHeader(k, v);
   if (url.pathname === "/healthz") {
     res.end("ok");
     return;
@@ -45,8 +78,8 @@ const server = createServer((req, res) => {
     });
     return;
   }
-  const file = normalize(join(DIST, url.pathname === "/" ? "textarea.html" : url.pathname));
-  if (!file.startsWith(normalize(DIST))) {
+  const file = resolveFile(url.pathname);
+  if (file === undefined) {
     res.writeHead(403).end();
     return;
   }

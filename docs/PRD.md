@@ -396,6 +396,12 @@ Rules do most of the work cheaply; the model handles what rules cannot see (name
 2. **Rule engine (≤ 5 ms for 8 KB).** Compiled regex set with prefix anchors, run in a single pass using a multi-pattern engine (Hyperscan-style via `RegExp` alternation buckets or a Rust/WASM `regex-automata` build). Validators then confirm candidates: Luhn, IBAN mod-97, AWS key checksum shape, JWT header decode, PEM boundaries, URI parse.
 3. **Entropy and context scorer (≤ 2 ms).** Shannon entropy and character-class mix for tokens ≥ 16 chars; boosted by nearby keywords (`key`, `secret`, `token`, `pwd`, `auth`) within a 40-char window and by assignment syntax (`=`, `:`, `--flag`).
 4. **Model pass (≤ 30 ms for 8 KB warm).** Token classification over chunks; skipped for chunks that are pure base64/hex blobs already handled by rules, and for content kinds where the model adds nothing (minified JS).
+
+> **Decision 2026-10-12 (M0 runtime spike, [docs/spikes/m0-runtime.md](spikes/m0-runtime.md)).** A BERT-class model over the whole paste cannot meet this budget: 8 KB of engineering text is ~4,000 tokens (9 chunks), and on the M0 dev machine BERT-tiny took ~220 ms and BERT-mini ~1.1–1.3 s p95 in the browser. Plan of record:
+> 1. **Gate the model (RQ6):** run it only on prose-like segments (sentences, CSV text columns, comments), where model-only types (names, addresses, free-form secrets) occur. Rules carry every Critical type.
+> 2. **Rules-first insertion:** the paste is inserted within the 50 ms budget with all rule findings redacted; the gated model pass runs in the background and offers further redactions (toast / review panel) before send, with the FR-INT-9 send-time check as backstop. This extends NFR-2's > 256 KB behaviour to all pastes.
+> 3. **Smaller model:** benchmark the BiLSTM-CRF and a distilled 1-layer transformer in M1, alongside training.
+> 4. **Gate 1 restated** (see Milestones): budgets apply to the paste-to-insert path and to the gated model pass separately.
 5. **Fusion and policy (≤ 2 ms).** Merge spans, apply thresholds, allowlists and severity actions.
 6. **Replace (≤ 1 ms).** Build sanitized text and vault entries.
 
@@ -765,7 +771,7 @@ Public launch lands around week 16 and v1.0 around week 26, assuming three engin
 | Step | Weeks | Contents / criteria |
 |---|---|---|
 | **M0 · Foundations** | Weeks 1–3 | PasteBench v0 (generator + 500 labelled docs), ~60 rules, Playwright harness, mock AI sites. Runtime spikes on both gate laptops: ONNX Runtime Web (Redact), WebLLM 1B model (Toolbox) |
-| ◇ Gate 1 | | rules baseline measured; BERT-mini INT8 under 30 ms p95 on 8 KB |
+| ◇ Gate 1 | | rules baseline measured; BERT-mini INT8 under 30 ms p95 on 8 KB. **Restated 2026-10-12:** rules-first paste-to-insert p95 < 50 ms on 8 KB; gated model pass p95 budget set from the RQ6 experiment (see § Detection engine decision) |
 | **M1 · MVP build** | Weeks 4–9 | Chrome MV3 extension, 5 site adapters, model v1 (INT8), toast + Critical review panel. Vault, manual restore, web app scrubber, Toolbox JSON/regex/JWT/cron/SQL tools, CI egress test |
 | ◆ **Gate 2** (highlighted) | | **all launch metrics met on realistic-test and both gate laptops** |
 | **M2 · Private beta** | Weeks 10–13 | 30–50 engineers at 5 companies, opt-in counters, weekly adapter and rule fixes. Utility study (RQ7), Toolbox AI explain + generate on ToolBench, security review, pen test booked |

@@ -23,5 +23,12 @@ export default defineConfig({
   projects: [
     { name: "e2e", testMatch: /.*\.spec\.ts/ },
     { name: "bench", testMatch: /.*\.bench\.ts/ },
+    // Model runtime spike; needs packages/model artifacts. WebGPU flag is harmless where WebGPU
+    // is already on and enables it on some headless configurations.
+    {
+      name: "spike",
+      testMatch: /.*\.spike\.ts/,
+      use: { launchOptions: { args: ["--enable-unsafe-webgpu"] } },
+    },
   ],
 });

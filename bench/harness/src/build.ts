@@ -10,6 +10,8 @@ const entries = {
   probe: "src/probe.ts",
   interceptor: "src/interceptor/interceptor.ts",
   worker: "src/interceptor/worker.ts",
+  "model-page": "src/spikes/model-page.ts",
+  "model-worker": "src/spikes/model-worker.ts",
   ...Object.fromEntries(SITES.map((s) => [`site-${s}`, `src/sites/${s}.ts`])),
 };
 
@@ -61,4 +63,14 @@ for (const site of SITES) {
 `;
   writeFileSync(join(DIST, `${site}.html`), html);
 }
+// M0 runtime spike page (Gate 1): ONNX Runtime Web in a worker.
+writeFileSync(
+  join(DIST, "model.html"),
+  `<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Model runtime spike</title></head>
+<body><h1>Model runtime spike</h1><script type="module" src="model-page.js"></script></body>
+</html>
+`,
+);
 console.log(`harness built → ${DIST}`);

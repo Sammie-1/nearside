@@ -10,6 +10,7 @@
     "serve": "tsx --tsconfig tsconfig.json src/server.ts",
     "test:e2e": "playwright test --project=e2e",
     "bench": "playwright test --project=bench",
+    "spike:model": "playwright test --project=spike",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
@@ -21,6 +22,7 @@
     "@playwright/test": "^1.64.0",
     "esbuild": "^0.28.2",
     "lexical": "^0.52.0",
+    "onnxruntime-web": "^1.30.0",
     "prosemirror-model": "^1.25.12",
     "prosemirror-schema-basic": "^1.2.5",
     "prosemirror-state": "^1.4.4",
