@@ -1,0 +1,16 @@
+{
+  "name": "@nearside/pastebench",
+  "version": "0.0.0",
+  "private": true,
+  "description": "PasteBench: synthetic labelled pastes for evaluating Nearside detection.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "generate": "tsx --tsconfig tsconfig.json src/cli.ts generate",
+    "bench": "tsx --tsconfig tsconfig.json src/cli.ts run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@nearside/engine": "workspace:*"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "noEmit": true,
+    // Resolve the engine from source so benchmarks never run against a stale dist/.
+    "paths": {
+      "@nearside/engine": ["../../packages/engine/src/index.ts"]
+    }
+  },
+  "include": ["src"]
+}

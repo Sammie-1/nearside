@@ -436,7 +436,7 @@ All candidates are fine-tuned for token classification with BIO tags over the ta
 
 - A validated rule hit wins and sets type and severity.
 - A model span with confidence ≥ τ_type is accepted; τ defaults per type are set on the validation split to hit recall targets.
-- Entropy-only candidates need entropy ≥ 3.5 bits/char, length ≥ 20, and a context keyword, or a model `SECRET` score ≥ 0.5.
+- Entropy-only candidates need entropy ≥ 3.5 bits/char, length ≥ 20, and a context keyword, or a model `SECRET` score ≥ 0.5. Pure-hex values use a 3.0 bits/char floor instead: hex caps at 4 bits/char, and a flat 3.5 misses ~19% of random 32-char hex secrets (sampled). Both thresholds are to be re-tuned on PasteBench validation.
 - Overlaps: higher severity wins; ties go to the longer span.
 - Allowlisted values are dropped last, after fusion, so they can't be re-introduced by another detector.
 
@@ -468,7 +468,9 @@ The vault is a local, encrypted, per-conversation map from placeholder to origin
 
 ### Collision and escaping rules
 
-- If the paste already contains text matching `<[A-Z_]+_\d+>`, those literals are escaped to `<​TYPE_N>` (zero-width joiner after `<`) and restored on copy-out, so they are never confused with real placeholders.
+- If the paste already contains text matching `<[A-Z_]+_\d+>`, those literals are escaped to `<​TYPE_N>` (zero-width space, U+200B, after `<`) and restored on copy-out, so they are never confused with real placeholders. Escaping is exactly reversible: it adds one U+200B to every `<`+U+200B*+`TYPE_N>` literal, and unescaping removes one.
+- Exception: a literal that is already a placeholder of the current scope (e.g. the user re-pastes part of an AI answer) is a real placeholder; it passes through unescaped and is not a finding (FR-DET-5).
+- Number reservation: because an AI may drop the invisible character when echoing, escaping alone cannot prevent a mis-restore. For known entity types, any literal `TYPE_N` in the paste (bracketed or bare, any case) raises that type's counter to at least `N`, so the scope never allocates a placeholder that collides with user text.
 - Counters continue across pastes in the same scope, so a second paste's new email becomes `<EMAIL_3>`, not a reused number.
 
 ### Rehydration matching

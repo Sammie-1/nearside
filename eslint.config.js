@@ -43,6 +43,11 @@ export default tseslint.config(
     // CLI scripts and benchmark tooling may print (never paste content; synthetic data only).
     files: ["scripts/**", "bench/**"],
     languageOptions: { globals: globals.node },
-    rules: { "no-console": "off" },
+    rules: {
+      "no-console": "off",
+      // PasteBench templates are written as tagged-template statements: b.t`...`;
+      "@typescript-eslint/no-unused-expressions": ["error", { allowTaggedTemplates: true }],
+      "@typescript-eslint/restrict-template-expressions": ["error", { allowNumber: true }],
+    },
   },
 );
