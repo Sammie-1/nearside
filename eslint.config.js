@@ -5,7 +5,16 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   {
-    ignores: ["**/dist/**", "**/coverage/**", "**/node_modules/**", "bench/results/**"],
+    ignores: [
+      "**/dist/**",
+      "**/coverage/**",
+      "**/node_modules/**",
+      "**/test-results/**",
+      "bench/results/**",
+      "bench/harness/extension-dist/**",
+      "**/.venv/**",
+      "packages/model/artifacts/**",
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
@@ -36,10 +45,6 @@ export default tseslint.config(
     rules: { "no-restricted-syntax": "off" },
   },
   {
-    files: ["**/*.js"],
-    ...tseslint.configs.disableTypeChecked,
-  },
-  {
     // CLI scripts and benchmark tooling may print (never paste content; synthetic data only).
     files: ["scripts/**", "bench/**"],
     languageOptions: { globals: globals.node },
@@ -49,5 +54,15 @@ export default tseslint.config(
       "@typescript-eslint/no-unused-expressions": ["error", { allowTaggedTemplates: true }],
       "@typescript-eslint/restrict-template-expressions": ["error", { allowNumber: true }],
     },
+  },
+  {
+    // Harness-only MV3 extension stub: plain browser/extension scripts.
+    files: ["bench/harness/extension-stub/**"],
+    languageOptions: { globals: { ...globals.browser, ...globals.webextensions } },
+  },
+  {
+    // Last, so no later block (e.g. bench/**) re-enables a rule that needs type information.
+    files: ["**/*.js"],
+    ...tseslint.configs.disableTypeChecked,
   },
 );
