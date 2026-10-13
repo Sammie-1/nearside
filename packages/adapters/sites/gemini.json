@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "site": "gemini.google.com",
+  "version": 1,
+  "hosts": ["gemini.google.com"],
+  "verified": null,
+  "input": { "selector": "rich-textarea div[contenteditable='true'], .ql-editor[contenteditable='true']", "insert": "execCommand" },
+  "conversationId": { "from": "url-path", "pattern": "^/(?:u/[0-9]+/)?app/([0-9a-fA-F]{8,})" },
+  "responses": { "container": "model-response message-content, .model-response-text", "copyButton": "button[data-test-id='copy-button']" },
+  "health": { "mustExist": ["rich-textarea div[contenteditable='true'], .ql-editor[contenteditable='true']"] }
+}
