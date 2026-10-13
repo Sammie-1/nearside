@@ -64,3 +64,4 @@ export {
   type VaultOptions,
   type VaultStore,
 } from "./vault.js";
+export { rehydrate, type Rehydration, type Segment, type SegmentKind } from "./rehydrate.js";
