@@ -46,7 +46,7 @@ export default tseslint.config(
   },
   {
     // CLI scripts and benchmark tooling may print (never paste content; synthetic data only).
-    files: ["scripts/**", "bench/**"],
+    files: ["scripts/**", "bench/**", "packages/*/tools/**"],
     languageOptions: { globals: globals.node },
     rules: {
       "no-console": "off",

@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Content script, service worker, offscreen document and its worker: browser globals plus
+    // the chrome.* API. build.ts runs in Node and is typed through tsx at build time.
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["chrome"],
+    "resolveJsonModule": true,
+    "noEmit": true,
+    "paths": {
+      "@nearside/engine": ["../engine/src/index.ts"],
+      "@nearside/adapters": ["../adapters/src/index.ts"]
+    }
+  },
+  "include": ["src"]
+}
