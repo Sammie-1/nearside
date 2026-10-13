@@ -55,6 +55,8 @@ async function handle(req: EngineRequest): Promise<EngineResponse> {
     case "purge":
       await v.purgeExpired();
       return { ok: true, kind: "done" };
+    case "ping":
+      return { ok: true, kind: "done" };
   }
 }
 

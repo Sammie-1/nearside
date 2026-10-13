@@ -35,3 +35,4 @@ Thumbs.db
 
 # Harness-only extension stub build (bench/harness/src/build-extension.ts)
 bench/harness/extension-dist/
+bench/harness/extension-test-build/

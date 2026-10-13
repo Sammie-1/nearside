@@ -4,7 +4,7 @@
 import { adapterFor, conversationId, isTabScope, scopeFor } from "@nearside/adapters";
 import { ADAPTERS } from "./adapters.js";
 import { parseContentRequest } from "./protocol.js";
-import type { EngineRequest, EngineResponse, OffscreenEnvelope, ScanResponse } from "./protocol.js";
+import type { EngineRequest, EngineResponse, OffscreenEnvelope, ScanResponse, WarmResponse } from "./protocol.js";
 
 const OFFSCREEN_URL = "offscreen.html";
 const PURGE_ALARM = "vault-purge";
@@ -87,15 +87,16 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 
 // ── Content-script requests ─────────────────────────────────────────────────────────────
 
-async function onContent(message: unknown, sender: chrome.runtime.MessageSender): Promise<ScanResponse | undefined> {
+async function onContent(message: unknown, sender: chrome.runtime.MessageSender): Promise<ScanResponse | WarmResponse> {
   const req = parseContentRequest(message);
   // Only our own content scripts in a top-level frame of a supported site.
   if (!req || sender.id !== chrome.runtime.id || sender.tab?.id === undefined || sender.frameId !== 0 || !sender.url) {
     return { ok: false, reason: "bad-request" };
   }
   if (req.kind === "warm") {
-    await ensureOffscreen();
-    return undefined;
+    // Resolves once the worker has compiled the rules and opened the vault.
+    const r = await engine({ kind: "ping" });
+    return { ready: r.ok };
   }
   const scope = await scopeForTab(sender.tab.id, sender.url);
   if (scope === undefined) return { ok: false, reason: "unsupported-site" };
@@ -104,7 +105,7 @@ async function onContent(message: unknown, sender: chrome.runtime.MessageSender)
   return { ok: true, sanitized: r.sanitized, findings: r.findings, timings: { engineMs: r.engineMs } };
 }
 
-chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse: (r: ScanResponse | undefined) => void) => {
+chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse: (r: ScanResponse | WarmResponse) => void) => {
   if (typeof message === "object" && message !== null && (message as { target?: unknown }).target === "offscreen") {
     return false; // for the offscreen document
   }

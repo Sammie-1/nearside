@@ -12,6 +12,7 @@ export default tseslint.config(
       "**/test-results/**",
       "bench/results/**",
       "bench/harness/extension-dist/**",
+      "bench/harness/extension-test-build/**",
       "**/.venv/**",
       "packages/model/artifacts/**",
     ],

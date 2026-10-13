@@ -27,6 +27,11 @@ export interface WireFinding {
   readonly placeholder?: string;
 }
 
+/** Reply to "warm": true once the offscreen engine has answered a ping (rules + vault ready). */
+export interface WarmResponse {
+  readonly ready: boolean;
+}
+
 export interface ScanTimings {
   /** Engine time in the worker (plan + vault + assign). */
   readonly engineMs: number;
@@ -57,7 +62,8 @@ export type EngineRequest =
   | { readonly kind: "scan"; readonly scope: string; readonly text: string }
   | { readonly kind: "rekey"; readonly from: string; readonly to: string }
   | { readonly kind: "wipe"; readonly scope?: string }
-  | { readonly kind: "purge" };
+  | { readonly kind: "purge" }
+  | { readonly kind: "ping" };
 
 export type EngineResponse =
   | { readonly ok: true; readonly kind: "scan"; readonly sanitized: string; readonly findings: readonly WireFinding[]; readonly engineMs: number }

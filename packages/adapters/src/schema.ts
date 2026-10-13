@@ -7,8 +7,12 @@ import { findRe2Issues } from "@nearside/engine";
 
 export const ADAPTER_SCHEMA = 1;
 
-/** Editor-compatible insert strategies measured in the M0 harness (FR-INT-3). */
-export const INSERT_METHODS = ["execCommand", "synthetic-paste", "setRangeText", "beforeinput"] as const;
+/**
+ * Editor-compatible insert strategies measured in the M0 harness (FR-INT-3). "auto" picks
+ * setRangeText for textarea/input and synthetic-paste for contenteditable editors (generic
+ * handling, FR-INT-10).
+ */
+export const INSERT_METHODS = ["execCommand", "synthetic-paste", "setRangeText", "beforeinput", "auto"] as const;
 export type InsertMethod = (typeof INSERT_METHODS)[number];
 
 export interface SiteAdapter {

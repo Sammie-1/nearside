@@ -5,8 +5,11 @@
 // FR-INT-1  capture-phase listener on window, registered before the site's editor exists
 // FR-INT-2  reads text/plain only and always inserts plain text
 // FR-INT-3  preventDefault + stopImmediatePropagation, scan, insert per adapter method
-// FR-INT-4  300 ms deadline; NFR-11 fail closed: rules-only markers, or block in strict mode
-// FR-INT-6  per-paste bypass: hold Shift+Alt while pressing Ctrl/Cmd+V (unless policy forbids)
+// FR-INT-4  300 ms deadline (1.5 s until the engine has reported ready, NFR-3); NFR-11 fail
+//           closed: rules-only markers, or block in strict mode
+// FR-INT-6  per-paste bypass: Ctrl/Cmd+Shift+Alt+V arms it for the next paste within 5 s
+//           (Chromium fires no paste event for that chord itself; on macOS it pastes and the
+//           bypass applies at once), unless policy forbids
 // Originals never come back to this script on the paste path; nothing here logs.
 
 import { adapterFor } from "@nearside/adapters";
@@ -17,6 +20,10 @@ import { insertText, ownEvents } from "./insert.js";
 import { showNotice } from "./notice.js";
 
 const DEADLINE_MS = 300;
+/** Before the engine first reports ready: NFR-3 allows the model 1.5 s after start. */
+const COLD_DEADLINE_MS = 1500;
+const BYPASS_WINDOW_MS = 5000;
+let engineReady = false;
 
 /** What to do when the engine fails or misses the deadline (FR-CFG-1 / policy later). */
 type FailMode = "rules-only" | "block";
@@ -50,9 +57,12 @@ function send(req: ContentRequest): Promise<unknown> {
 
 function scan(text: string): Promise<ScanResponse> {
   return new Promise((resolve) => {
-    const timer = window.setTimeout(() => {
-      resolve({ ok: false, reason: "engine-error" });
-    }, DEADLINE_MS);
+    const timer = window.setTimeout(
+      () => {
+        resolve({ ok: false, reason: "engine-error" });
+      },
+      engineReady ? DEADLINE_MS : COLD_DEADLINE_MS,
+    );
     send({ kind: "scan", text }).then(
       (r) => {
         window.clearTimeout(timer);
@@ -75,13 +85,21 @@ function install(): void {
     if (area === "local") loadSettings();
   });
   // Pre-warm the offscreen engine so the first paste is not a cold start (NFR-3).
-  void send({ kind: "warm" }).catch(() => undefined);
+  send({ kind: "warm" }).then(
+    (r) => {
+      engineReady = typeof r === "object" && r !== null && (r as { ready?: unknown }).ready === true;
+    },
+    () => undefined,
+  );
 
-  let bypassNext = false;
+  let bypassUntil = 0;
   window.addEventListener(
     "keydown",
     (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v") bypassNext = e.shiftKey && e.altKey;
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.altKey && e.key.toLowerCase() === "v" && settings.allowBypass) {
+        bypassUntil = e.timeStamp + BYPASS_WINDOW_MS;
+        showNotice("Next paste goes in without Nearside. Press Ctrl+V within 5 seconds.", "warn");
+      }
     },
     { capture: true },
   );
@@ -90,13 +108,13 @@ function install(): void {
     "paste",
     (e) => {
       if (ownEvents.has(e)) return;
-      const bypass = bypassNext;
-      bypassNext = false;
+      const bypass = e.timeStamp < bypassUntil;
       const target = e.target instanceof Element ? e.target.closest<HTMLElement>(selector) : null;
       const text = e.clipboardData?.getData("text/plain") ?? "";
       if (!target || text === "") return;
       if (bypass && settings.allowBypass) {
-        showNotice("Pasted without Nearside (Shift+Alt bypass).", "warn");
+        bypassUntil = 0;
+        showNotice("Pasted without Nearside.", "warn");
         return;
       }
       // The site must never see the original: stop its handlers, not just the default action.

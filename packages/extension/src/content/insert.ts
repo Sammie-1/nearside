@@ -4,18 +4,21 @@
 //   execCommand      keeps undo history; slow in big textareas (~2.4 s for 64 KB)
 //   synthetic-paste  ProseMirror/Lexical: re-dispatch a paste carrying the sanitized text
 //   beforeinput      editors that consume insertFromPaste beforeinput events
+//   auto             setRangeText for textarea/input, synthetic-paste for contenteditable
 
 import type { InsertMethod } from "@nearside/adapters";
 
 /** Events Nearside dispatched itself; the capture listener lets them through. */
 export const ownEvents = new WeakSet<Event>();
 
-export function insertText(target: HTMLElement, text: string, method: InsertMethod): void {
+const isTextField = (el: HTMLElement): el is HTMLTextAreaElement | HTMLInputElement =>
+  el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement;
+
+export function insertText(target: HTMLElement, text: string, requested: InsertMethod): void {
+  const method = requested === "auto" ? (isTextField(target) ? "setRangeText" : "synthetic-paste") : requested;
   target.focus();
   if (method === "setRangeText") {
-    if (!(target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement)) {
-      throw new Error("setRangeText needs a textarea or input");
-    }
+    if (!isTextField(target)) throw new Error("setRangeText needs a textarea or input");
     target.setRangeText(text, target.selectionStart ?? 0, target.selectionEnd ?? 0, "end");
     target.dispatchEvent(new InputEvent("input", { inputType: "insertFromPaste", data: text, bubbles: true }));
     return;
