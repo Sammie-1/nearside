@@ -10,7 +10,7 @@
 // | `API_KEY_1`, `API\_KEY\_1` (whole word) | restored if in the vault (upper case)   |
 // | `<API_KEY_7>` not in the vault          | unknown, highlighted, text unchanged    |
 // | `<API_KEY>` with one API_KEY in vault   | offer, not applied                      |
-// | `<​EMAIL_1>` (user's own literal)  | literal, one escape char removed        |
+// | `<\u200BEMAIL_1>` (user's own literal)  | literal, one escape char removed        |
 // Inline code and fenced blocks need nothing special: matching is on text.
 
 import { ESCAPE_CHAR } from "./placeholder.js";
@@ -36,7 +36,7 @@ export interface Rehydration {
 }
 
 // Opener, escape chars, a TYPE_N-ish token (markdown may escape each "_"), closer.
-const FORM = /(<|&lt;|\\<)?(​*)([A-Za-z][A-Za-z0-9]*(?:\\?_[A-Za-z0-9]+)*)(>|&gt;|\\>)?/g;
+const FORM = /(<|&lt;|\\<)?(\u200B*)([A-Za-z][A-Za-z0-9]*(?:\\?_[A-Za-z0-9]+)*)(>|&gt;|\\>)?/g;
 const NUMBERED = /^([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*)_([1-9][0-9]*)$/;
 const TYPE_ONLY = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/;
 const WORD_CHAR = /[A-Za-z0-9_\\]/;
