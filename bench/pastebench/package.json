@@ -7,7 +7,8 @@
   "type": "module",
   "scripts": {
     "generate": "tsx --tsconfig tsconfig.json src/cli.ts generate",
-    "bench": "tsx --tsconfig tsconfig.json src/cli.ts run",
+    "bench": "tsx --tsconfig tsconfig.json src/cli.ts run && tsx --tsconfig tsconfig.json src/cli.ts gate",
+    "gate": "tsx --tsconfig tsconfig.json src/cli.ts gate",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {

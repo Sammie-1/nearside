@@ -3,7 +3,7 @@
 // The model's head is untrained: only timings are meaningful.
 
 import type * as Ort from "onnxruntime-web";
-import { chunkTokens, WordPieceTokenizer } from "@nearside/engine";
+import { chunkTokens, lineWindows, WordPieceTokenizer } from "@nearside/engine";
 import type { Chunk, Encoding } from "@nearside/engine";
 import type { SpikeConfig, SpikeEnv, SpikeResult, SpikeRow, Stats } from "./model-protocol.js";
 
@@ -31,7 +31,8 @@ async function sha256Hex(bytes: ArrayBuffer): Promise<string> {
 }
 
 async function webgpuAdapter(): Promise<string | null> {
-  const gpu = (navigator as Navigator & { gpu?: { requestAdapter(): Promise<{ info?: { vendor?: string; architecture?: string } } | null> } }).gpu;
+  // Feature-detect: lib.dom types navigator.gpu as always present, browsers do not.
+  const gpu = (navigator as unknown as { gpu?: { requestAdapter(): Promise<{ info?: { vendor?: string; architecture?: string } } | null> } }).gpu;
   if (!gpu) return null;
   const adapter = await gpu.requestAdapter();
   if (!adapter) return null;
@@ -105,7 +106,7 @@ async function run(cfg: SpikeConfig): Promise<SpikeResult> {
         enc = tok.encode(t.text);
         tokenizeMs.push(performance.now() - a);
       }
-      const chunks = chunkTokens(enc.ids.length);
+      const chunks = t.lineWindow === undefined ? chunkTokens(enc.ids.length) : lineWindows(t.text, enc.starts, t.lineWindow);
       const perChunk = chunks.map((c) => feeds(ort, enc, [c], tok));
       const sequential: number[] = [];
       for (let i = 0; i < cfg.warmup + t.runs; i++) {

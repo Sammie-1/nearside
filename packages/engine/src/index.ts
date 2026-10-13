@@ -30,3 +30,16 @@ export {
   type Encoding,
   type TokenizerOptions,
 } from "./tokenizer.js";
+export {
+  gateLine,
+  gateLines,
+  buildModelInput,
+  toOriginalSpan,
+  lineWindows,
+  type TokenWindow,
+  type GateReason,
+  type GatedLine,
+  type InputPiece,
+  type MaskSpan,
+  type ModelInput,
+} from "./gate.js";

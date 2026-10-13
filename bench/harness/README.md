@@ -22,6 +22,8 @@ latency run; `HARNESS_PORT` changes the local port (default 4317, bound to 127.0
 | `src/probe.ts` | Times every trusted paste from its event timestamp to the last editor change, with or without the interceptor, and records Long Tasks. |
 | `tests/*.spec.ts` | e2e: sanitized insertion, no Critical/High original in the DOM, fail closed, egress, strategy matrix. |
 | `tests/latency.bench.ts` | Native vs. intercepted paste latency for 1–64 KB per editor. |
+| `tests/model.spike.ts` | M0 runtime spike: BERT-mini/tiny on ONNX Runtime Web (WASM 1/4 threads, WebGPU) over 1–64 KB (`pnpm --filter @nearside/harness spike:model`). |
+| `tests/gate.spike.ts` | RQ6: the same models on gated 8 KB input, with 512/64 chunks and 128/256-token line windows → `bench/results/model-gate-spike.json`. |
 
 ## Findings so far (M0, dev machine)
 

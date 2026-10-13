@@ -8,7 +8,13 @@ split comes later (it needs annotators and the counsel review from PRD open ques
 pnpm bench                                          # generate in memory, score rules-only engine
 pnpm --filter @nearside/pastebench generate         # write data/*.jsonl + manifest.json
 pnpm --filter @nearside/pastebench bench -- --seed 7 --synthetic 2000
+pnpm --filter @nearside/pastebench gate             # RQ6 model gate: input kept and reach
 ```
+
+`gate` writes `bench/results/pastebench-gate.json`: the share of model input the gate keeps
+(WordPiece tokens when `packages/model/artifacts/bert-mini/vocab.txt` exists, else
+characters) and the reach of model-needed spans (gold spans no rule finding overlaps), per
+split and for 8 KB composite pastes (dense, mixed, clean).
 
 `pnpm bench` writes `bench/results/pastebench-rules-only.json` (git-ignored): metrics,
 dataset version, commit, hardware and every error with its template, so regressions can be
