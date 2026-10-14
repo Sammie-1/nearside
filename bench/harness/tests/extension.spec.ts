@@ -36,12 +36,52 @@ test.beforeEach(async () => {
   });
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE_URL });
   if (context.serviceWorkers().length === 0) await context.waitForEvent("serviceworker");
+  // Most tests check redaction itself; the review panel has its own tests below.
+  await setSettings({ review: "off" });
 });
 
 test.afterEach(async () => {
   await context.close();
   rmSync(profile, { recursive: true, force: true });
 });
+
+/** Writes extension settings through the service worker (chrome.storage.local). */
+async function setSettings(settings: Record<string, unknown>): Promise<void> {
+  const sw = context.serviceWorkers()[0];
+  if (!sw) throw new Error("no service worker");
+  // Runs in the service worker, where chrome.* exists; the harness has no chrome typings.
+  await sw.evaluate(async (s) => {
+    const api = (globalThis as unknown as { chrome: { storage: { local: { set(v: object): Promise<void> } } } }).chrome;
+    await api.storage.local.set({ settings: s });
+  }, settings);
+}
+
+/**
+ * Clicks a control inside the extension's CLOSED shadow root via the accessibility tree
+ * (CDP). Test tooling only: the product's shadow roots stay closed in every build.
+ */
+async function clickByRole(page: Page, role: string, name: string): Promise<void> {
+  const cdp = await page.context().newCDPSession(page);
+  const { root } = (await cdp.send("DOM.getDocument", { depth: 0 })) as { root: { backendNodeId: number } };
+  const { nodes } = (await cdp.send("Accessibility.queryAXTree", { backendNodeId: root.backendNodeId, role, accessibleName: name })) as {
+    nodes: { backendDOMNodeId?: number }[];
+  };
+  const id = nodes[0]?.backendDOMNodeId;
+  if (id === undefined) throw new Error(`no ${role} named ${name}`);
+  const { model } = (await cdp.send("DOM.getBoxModel", { backendNodeId: id })) as { model: { content: number[] } };
+  const [x1 = 0, y1 = 0, , , x3 = 0, y3 = 0] = model.content;
+  await page.mouse.click((x1 + x3) / 2, (y1 + y3) / 2);
+  await cdp.detach();
+}
+
+async function axButtons(page: Page): Promise<string[]> {
+  const cdp = await page.context().newCDPSession(page);
+  const { nodes } = (await cdp.send("Accessibility.getFullAXTree")) as { nodes: { role?: { value?: string }; name?: { value?: string }; properties?: { name: string; value: { value: unknown } }[] }[] };
+  await cdp.detach();
+  return nodes
+    .filter((n) => n.role?.value === "button")
+    .map((n) => `${n.name?.value ?? ""}${n.properties?.some((p) => p.name === "focused" && p.value.value === true) ? " [focused]" : ""}`);
+}
 
 /** Trusted Ctrl+V of `text`; resolves when the editor content changes. */
 async function paste(page: Page, text: string): Promise<string> {
@@ -120,4 +160,76 @@ test("Ctrl+Shift+Alt+V arms a one-shot bypass for the next paste (FR-INT-6)", as
   // One-shot: the next paste is redacted again.
   const after = await paste(page, " again mei.kowalski@tidewater-systems.co");
   expect(after).toBe("mail mei.kowalski@tidewater-systems.co again <EMAIL_1>");
+});
+
+test.describe("review panel and toast (FR-UI-1/2/3, FR-INT-6)", () => {
+  const KEY = "AKIAIOSFODNN7EXAMPLE"; // AWS documentation example: Critical
+  const MAIL = "mei.kowalski@tidewater-systems.co";
+
+  async function open(page: Page): Promise<void> {
+    await setSettings({ review: "critical" });
+    await page.goto(`${BASE_URL}/textarea.html?interceptor=off`);
+    await page.waitForFunction(() => window.__site !== undefined);
+  }
+
+  async function pasteForReview(page: Page, text: string): Promise<void> {
+    await page.evaluate(async (t) => {
+      await navigator.clipboard.writeText(t);
+    }, text);
+    await page.locator("[data-nearside-input]").click();
+    await page.keyboard.press("ControlOrMeta+V");
+    await page.waitForTimeout(400); // the panel opens; nothing is inserted yet
+  }
+
+  test("Critical findings open a blocking panel; Enter inserts the redacted text", async () => {
+    const page = await context.newPage();
+    await open(page);
+    await pasteForReview(page, `key ${KEY} mail ${MAIL}`);
+    expect(await page.evaluate(() => window.__site?.getText())).toBe("");
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => (window.__site?.getText() ?? "") !== "");
+    expect(await page.evaluate(() => window.__site?.getText())).toBe("key <AWS_ACCESS_KEY_1> mail <EMAIL_1>");
+  });
+
+  test("Esc cancels the paste and the site never sees the keys", async () => {
+    const page = await context.newPage();
+    await open(page);
+    await page.evaluate(() => {
+      (window as unknown as { siteKeys: string[] }).siteKeys = [];
+      document.addEventListener("keydown", (e) => (window as unknown as { siteKeys: string[] }).siteKeys.push(e.key));
+    });
+    await pasteForReview(page, `key ${KEY}`);
+    // The Ctrl+V itself reached the site before the panel opened; from here on, nothing may.
+    await page.evaluate(() => ((window as unknown as { siteKeys: string[] }).siteKeys.length = 0));
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(200);
+    expect(await page.evaluate(() => window.__site?.getText())).toBe("");
+    expect(await page.evaluate(() => (window as unknown as { siteKeys: string[] }).siteKeys)).toEqual([]);
+  });
+
+  test("a highlight can be kept as is from the keyboard", async () => {
+    const page = await context.newPage();
+    await open(page);
+    await pasteForReview(page, `key ${KEY} mail ${MAIL}`);
+    // Focus starts on Insert; Shift+Tab ×3 reaches the last highlight (the email).
+    for (let i = 0; i < 3; i++) await page.keyboard.press("Shift+Tab");
+    expect(await axButtons(page)).toContain("email, will be redacted [focused]");
+    await page.keyboard.press("Space");
+    expect(await axButtons(page)).toContain("email, kept as is [focused]");
+    for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => (window.__site?.getText() ?? "") !== "");
+    expect(await page.evaluate(() => window.__site?.getText())).toBe(`key <AWS_ACCESS_KEY_1> mail ${MAIL}`);
+  });
+
+  test("Insert original on the toast swaps the sanitized paste for the original", async () => {
+    const page = await context.newPage();
+    await setSettings({ review: "off" });
+    await page.goto(`${BASE_URL}/textarea.html?interceptor=off`);
+    await page.waitForFunction(() => window.__site !== undefined);
+    const inserted = await paste(page, `mail ${MAIL}`);
+    expect(inserted).toBe("mail <EMAIL_1>");
+    await clickByRole(page, "button", "Insert original");
+    await page.waitForFunction((m) => window.__site?.getText() === `mail ${m}`, MAIL);
+  });
 });

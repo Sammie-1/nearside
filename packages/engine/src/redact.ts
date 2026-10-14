@@ -41,6 +41,8 @@ export interface RedactOptions {
   readonly rules: readonly CompiledRule[];
   readonly scope?: ScopeState;
   readonly keyOf?: ValueKeyFn;
+  /** Spans the user marked for redaction (FR-UI-3). */
+  readonly extra?: readonly Span[];
 }
 
 export interface RedactResult {
@@ -49,6 +51,11 @@ export interface RedactResult {
   readonly findings: ResolvedFinding[];
   /** New scope state; the input state is not mutated. */
   readonly scope: ScopeState;
+  /**
+   * Where each finding's placeholder sits in `sanitized` (same index as `findings`);
+   * undefined for flagged findings. Lets a review UI revert one finding exactly.
+   */
+  readonly placed: readonly (Span | undefined)[];
 }
 
 export interface Edit {
@@ -72,10 +79,14 @@ export interface RedactionPlan {
   readonly findings: readonly Finding[];
 }
 
+/** A span the user marked for redaction in the review panel (FR-UI-3). */
+export const USER_DETECTOR = "user";
+
 export function planRedaction(
   text: string,
   rules: readonly CompiledRule[],
   scope: ScopeState = EMPTY_SCOPE,
+  extra: readonly Span[] = [],
 ): RedactionPlan {
   const counters: Record<string, number> = { ...scope.counters };
   const live = new Set(scope.byKey.values());
@@ -96,7 +107,11 @@ export function planRedaction(
     counters[type] = Math.max(counters[type] ?? 0, n);
   }
 
-  const candidates = runRules(text, rules).filter((f) => !literals.some((l) => overlaps(l, f)));
+  // User-marked spans are High "SECRET" findings; they win overlaps by length like any other.
+  const manual: Finding[] = extra
+    .filter((x) => x.start >= 0 && x.end <= text.length && x.end > x.start)
+    .map((x) => ({ start: x.start, end: x.end, type: "SECRET", severity: "high", detector: USER_DETECTOR, confidence: 1 }));
+  const candidates = [...runRules(text, rules), ...manual].filter((f) => !literals.some((l) => overlaps(l, f)));
   const resolved = resolveOverlaps(candidates);
   const findings = resolveOverlaps([...resolved, ...propagate(text, resolved, literals)]);
   return { text, escapes, counters, findings };
@@ -122,10 +137,12 @@ export function assignPlaceholders(
   const byKey = new Map(scope.byKey);
   const edits: Edit[] = [...plan.escapes];
   const findings: ResolvedFinding[] = [];
+  const editOf: (Edit | undefined)[] = [];
   for (const f of plan.findings) {
     const action = DEFAULT_ACTION[f.severity];
     if (action === "flag") {
       findings.push({ ...f, action });
+      editOf.push(undefined);
       continue;
     }
     const key = keyOf(f.type, text.slice(f.start, f.end));
@@ -137,15 +154,22 @@ export function assignPlaceholders(
       byKey.set(key, placeholder);
     }
     findings.push({ ...f, action, placeholder });
-    edits.push({ start: f.start, end: f.end, text: placeholder });
+    const edit = { start: f.start, end: f.end, text: placeholder };
+    edits.push(edit);
+    editOf.push(edit);
   }
 
-  return { sanitized: applyEdits(text, edits), findings, scope: { counters, byKey } };
+  const { out, at } = applyEdits(text, edits);
+  const placed = editOf.map((e) => {
+    const start = e === undefined ? undefined : at.get(e);
+    return e === undefined || start === undefined ? undefined : { start, end: start + e.text.length };
+  });
+  return { sanitized: out, findings, scope: { counters, byKey }, placed };
 }
 
 export function redact(text: string, options: RedactOptions): RedactResult {
-  const { rules, scope = EMPTY_SCOPE, keyOf = plainValueKey } = options;
-  return assignPlaceholders(planRedaction(text, rules, scope), scope, keyOf);
+  const { rules, scope = EMPTY_SCOPE, keyOf = plainValueKey, extra = [] } = options;
+  return assignPlaceholders(planRedaction(text, rules, scope, extra), scope, keyOf);
 }
 
 /**
@@ -199,15 +223,18 @@ function propagate(
   return out;
 }
 
-/** Applies non-overlapping edits; zero-width edits are insertions. */
-function applyEdits(text: string, edits: readonly Edit[]): string {
+/** Applies non-overlapping edits (zero-width edits are insertions); `at` = output offset per edit. */
+function applyEdits(text: string, edits: readonly Edit[]): { out: string; at: Map<Edit, number> } {
   const sorted = [...edits].sort((a, b) => a.start - b.start || a.end - b.end);
+  const at = new Map<Edit, number>();
   let out = "";
   let pos = 0;
   for (const e of sorted) {
     if (e.start < pos) throw new Error("redact: overlapping edits");
-    out += text.slice(pos, e.start) + e.text;
+    out += text.slice(pos, e.start);
+    at.set(e, out.length);
+    out += e.text;
     pos = e.end;
   }
-  return out + text.slice(pos);
+  return { out: out + text.slice(pos), at };
 }

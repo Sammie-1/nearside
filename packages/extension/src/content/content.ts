@@ -9,30 +9,42 @@
 //           closed: rules-only markers, or block in strict mode
 // FR-INT-6  per-paste bypass: Ctrl/Cmd+Shift+Alt+V arms it for the next paste within 5 s
 //           (Chromium fires no paste event for that chord itself; on macOS it pastes and the
-//           bypass applies at once), unless policy forbids
-// Originals never come back to this script on the paste path; nothing here logs.
+//           bypass applies at once), or "Insert original" on the toast; unless policy forbids
+// FR-UI-1   toast with counts, Review and Insert original; FR-UI-2/3 review panel for
+//           Critical findings before insertion (default mode, open question 4)
+// The paste text stays in this isolated world; originals never come back from the engine.
+// Nothing here logs.
 
 import { adapterFor } from "@nearside/adapters";
+import type { InsertMethod } from "@nearside/adapters";
 import { ADAPTERS } from "../adapters.js";
-import type { ContentRequest, ScanResponse } from "../protocol.js";
+import type { ContentRequest, ScanResponse, WireSpan } from "../protocol.js";
 import { fallbackRedact } from "./fallback.js";
 import { insertText, ownEvents } from "./insert.js";
-import { showNotice } from "./notice.js";
+import { beginInsert, replaceInserted } from "./replace.js";
+import type { Inserted } from "./replace.js";
+import { applyDecisions, needsReview } from "./review.js";
+import type { ReviewMode } from "./review.js";
+import { installKeyGuard, openReview, redactedToast, showNotice } from "./ui.js";
+import type { ReviewState } from "./ui.js";
 
 const DEADLINE_MS = 300;
 /** Before the engine first reports ready: NFR-3 allows the model 1.5 s after start. */
 const COLD_DEADLINE_MS = 1500;
+/** Re-scans from the review panel are interactive, not on the paste path. */
+const RESCAN_DEADLINE_MS = 5000;
 const BYPASS_WINDOW_MS = 5000;
 let engineReady = false;
 
-/** What to do when the engine fails or misses the deadline (FR-CFG-1 / policy later). */
+/** What to do when the engine fails or misses the deadline (FR-CFG-1; policy later). */
 type FailMode = "rules-only" | "block";
 
 interface Settings {
   readonly failMode: FailMode;
   readonly allowBypass: boolean;
+  readonly review: ReviewMode;
 }
-const DEFAULTS: Settings = { failMode: "rules-only", allowBypass: true };
+const DEFAULTS: Settings = { failMode: "rules-only", allowBypass: true, review: "critical" };
 let settings: Settings = DEFAULTS;
 
 function loadSettings(): void {
@@ -42,6 +54,7 @@ function loadSettings(): void {
       settings = {
         failMode: s?.failMode === "block" ? "block" : "rules-only",
         allowBypass: s?.allowBypass !== false,
+        review: s?.review === "always" || s?.review === "off" ? s.review : "critical",
       };
     },
     () => undefined,
@@ -49,21 +62,18 @@ function loadSettings(): void {
 }
 
 const adapter = adapterFor(location.href, ADAPTERS);
-if (adapter) install();
+if (adapter) install(adapter.input.selector, adapter.input.insert);
 
 function send(req: ContentRequest): Promise<unknown> {
   return chrome.runtime.sendMessage(req);
 }
 
-function scan(text: string): Promise<ScanResponse> {
+function scan(text: string, extra?: readonly WireSpan[], deadlineMs = engineReady ? DEADLINE_MS : COLD_DEADLINE_MS): Promise<ScanResponse> {
   return new Promise((resolve) => {
-    const timer = window.setTimeout(
-      () => {
-        resolve({ ok: false, reason: "engine-error" });
-      },
-      engineReady ? DEADLINE_MS : COLD_DEADLINE_MS,
-    );
-    send({ kind: "scan", text }).then(
+    const timer = window.setTimeout(() => {
+      resolve({ ok: false, reason: "engine-error" });
+    }, deadlineMs);
+    send(extra ? { kind: "scan", text, extra } : { kind: "scan", text }).then(
       (r) => {
         window.clearTimeout(timer);
         const ok = typeof r === "object" && r !== null && "ok" in r;
@@ -77,13 +87,19 @@ function scan(text: string): Promise<ScanResponse> {
   });
 }
 
-function install(): void {
-  if (!adapter) return;
-  const { selector, insert: method } = adapter.input;
+const rescanner =
+  (text: string) =>
+  async (extra: readonly WireSpan[]): Promise<ReviewState | undefined> => {
+    const r = await scan(text, extra, RESCAN_DEADLINE_MS);
+    return r.ok ? { sanitized: r.sanitized, findings: r.findings } : undefined;
+  };
+
+function install(selector: string, method: InsertMethod): void {
   loadSettings();
   chrome.storage.onChanged.addListener((_changes, area) => {
     if (area === "local") loadSettings();
   });
+  installKeyGuard();
   // Pre-warm the offscreen engine so the first paste is not a cold start (NFR-3).
   send({ kind: "warm" }).then(
     (r) => {
@@ -108,11 +124,10 @@ function install(): void {
     "paste",
     (e) => {
       if (ownEvents.has(e)) return;
-      const bypass = e.timeStamp < bypassUntil;
       const target = e.target instanceof Element ? e.target.closest<HTMLElement>(selector) : null;
       const text = e.clipboardData?.getData("text/plain") ?? "";
       if (!target || text === "") return;
-      if (bypass && settings.allowBypass) {
+      if (e.timeStamp < bypassUntil && settings.allowBypass) {
         bypassUntil = 0;
         showNotice("Pasted without Nearside.", "warn");
         return;
@@ -126,28 +141,71 @@ function install(): void {
   );
 }
 
-async function handle(target: HTMLElement, text: string, method: NonNullable<typeof adapter>["input"]["insert"]): Promise<void> {
+async function handle(target: HTMLElement, text: string, method: InsertMethod): Promise<void> {
   const r = await scan(text);
-  let out: string;
-  if (r.ok) {
-    out = r.sanitized;
-  } else if (r.reason === "too-large" || settings.failMode === "block") {
-    showNotice("Nearside could not scan this paste, so it was not inserted.", "error");
+  if (!r.ok) {
+    failClosed(target, text, method, r.reason);
     return;
-  } else {
-    // NFR-11 default policy: rules-only redaction, never the raw paste.
-    try {
-      const fb = fallbackRedact(text);
-      out = fb.text;
-      showNotice(`Partial scan: rules only${fb.redacted > 0 ? `, ${String(fb.redacted)} value(s) redacted` : ""}. These cannot be restored.`, "warn");
-    } catch {
-      showNotice("Nearside could not scan this paste, so it was not inserted.", "error");
+  }
+  let state: ReviewState = { sanitized: r.sanitized, findings: r.findings };
+  let out = r.sanitized;
+  if (needsReview(state.findings, settings.review)) {
+    const o = await openReview({ original: text, initial: state, title: "Review before pasting", acceptLabel: "Insert", rescan: rescanner(text) });
+    if (!o.accepted) {
+      showNotice("Paste cancelled. Nothing was inserted.");
       return;
     }
+    state = o.state;
+    out = applyDecisions(text, state.sanitized, state.findings, o.unredacted);
   }
+  const ins = beginInsert(target, method, out);
   try {
     insertText(target, out, method);
   } catch {
     showNotice("Nearside could not insert the sanitized paste.", "error");
+    return;
+  }
+  offerUndoAndReview(ins, text, state);
+}
+
+function offerUndoAndReview(ins: Inserted, original: string, initial: ReviewState): void {
+  let state = initial;
+  const actions = [
+    {
+      label: "Review",
+      run: () => {
+        void openReview({ original, initial: state, title: "Review this paste", acceptLabel: "Update", rescan: rescanner(original) }).then((o) => {
+          if (!o.accepted) return;
+          state = o.state;
+          const next = applyDecisions(original, state.sanitized, state.findings, o.unredacted);
+          if (!replaceInserted(ins, next)) showNotice("The prompt changed since the paste, so it was left as is.", "warn");
+        });
+      },
+    },
+  ];
+  if (settings.allowBypass) {
+    actions.push({
+      label: "Insert original",
+      run: () => {
+        if (!replaceInserted(ins, original)) showNotice("The prompt changed since the paste, so it was left as is.", "warn");
+      },
+    });
+  }
+  redactedToast(state.findings, actions);
+}
+
+function failClosed(target: HTMLElement, text: string, method: InsertMethod, reason: string): void {
+  if (reason === "too-large" || settings.failMode === "block") {
+    showNotice("Nearside could not scan this paste, so it was not inserted.", "error");
+    return;
+  }
+  // NFR-11 default policy: rules-only redaction, never the raw paste.
+  try {
+    const fb = fallbackRedact(text);
+    insertText(target, fb.text, method);
+    const n = fb.redacted > 0 ? `, ${String(fb.redacted)} value(s) redacted` : "";
+    showNotice(`Partial scan: rules only${n}. These values cannot be restored.`, "warn");
+  } catch {
+    showNotice("Nearside could not scan this paste, so it was not inserted.", "error");
   }
 }
