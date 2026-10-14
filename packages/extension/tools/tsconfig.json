@@ -1,0 +1,15 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    // Build tooling runs in Node; the extension sources (../src) have no Node typings.
+    "lib": ["ES2023", "DOM"],
+    "types": ["node", "chrome"],
+    "resolveJsonModule": true,
+    "noEmit": true,
+    "paths": {
+      "@nearside/engine": ["../../engine/src/index.ts"],
+      "@nearside/adapters": ["../../adapters/src/index.ts"]
+    }
+  },
+  "include": ["*.ts"]
+}

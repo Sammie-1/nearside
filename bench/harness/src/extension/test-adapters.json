@@ -1,0 +1,13 @@
+[
+  {
+    "schema": 1,
+    "site": "127.0.0.1",
+    "version": 1,
+    "hosts": ["127.0.0.1"],
+    "verified": null,
+    "input": { "selector": "[data-nearside-input]", "insert": "auto" },
+    "conversationId": { "from": "url-path", "pattern": "^/c/([a-z0-9]{6,})" },
+    "responses": { "container": "[data-testid='assistant-message']" },
+    "health": { "mustExist": ["[data-nearside-input]"] }
+  }
+]

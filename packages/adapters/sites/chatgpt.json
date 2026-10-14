@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "site": "chatgpt.com",
+  "version": 1,
+  "hosts": ["chatgpt.com"],
+  "verified": null,
+  "input": { "selector": "#prompt-textarea, div[contenteditable='true'].ProseMirror, textarea[name='prompt-textarea']", "insert": "synthetic-paste" },
+  "conversationId": { "from": "url-path", "pattern": "^/(?:g/[^/]+/)?c/([0-9a-fA-F-]{8,})" },
+  "responses": { "container": "[data-message-author-role='assistant']", "copyButton": "button[data-testid='copy-turn-action-button']" },
+  "health": { "mustExist": ["#prompt-textarea, div[contenteditable='true'].ProseMirror, textarea[name='prompt-textarea']"] }
+}

@@ -51,25 +51,42 @@ export interface RedactResult {
   readonly scope: ScopeState;
 }
 
-interface Edit {
+export interface Edit {
   readonly start: number;
   readonly end: number;
   readonly text: string;
 }
 
-export function redact(text: string, options: RedactOptions): RedactResult {
-  const { rules, scope = EMPTY_SCOPE, keyOf = plainValueKey } = options;
+/**
+ * Everything `redact` decides before placeholders are assigned: literal escapes, counter
+ * reservations and the final findings. Split out so the vault can compute value keys (an
+ * HMAC, asynchronous in WebCrypto) between planning and assignment.
+ */
+export interface RedactionPlan {
+  readonly text: string;
+  /** Escape-char insertions for placeholder-shaped literals (FR-DET-5). */
+  readonly escapes: readonly Edit[];
+  /** Scope counters raised by user-text reservations (FR-RH-6). */
+  readonly counters: Readonly<Record<string, number>>;
+  /** Sorted by start, overlap-resolved, including propagated occurrences. */
+  readonly findings: readonly Finding[];
+}
+
+export function planRedaction(
+  text: string,
+  rules: readonly CompiledRule[],
+  scope: ScopeState = EMPTY_SCOPE,
+): RedactionPlan {
   const counters: Record<string, number> = { ...scope.counters };
-  const byKey = new Map(scope.byKey);
-  const live = new Set(byKey.values());
+  const live = new Set(scope.byKey.values());
 
   // FR-DET-5: placeholder-shaped literals are never findings. Live placeholders of this scope
   // pass through; everything else is escaped so it cannot be confused with a real one.
   const literals = findPlaceholderLiterals(text);
-  const edits: Edit[] = [];
+  const escapes: Edit[] = [];
   for (const lit of literals) {
     const isLive = lit.escapes === 0 && live.has(text.slice(lit.start, lit.end));
-    if (!isLive) edits.push({ start: lit.start + 1, end: lit.start + 1, text: ESCAPE_CHAR });
+    if (!isLive) escapes.push({ start: lit.start + 1, end: lit.start + 1, text: ESCAPE_CHAR });
   }
 
   // Reserve numbers used by user text so new placeholders never collide with it, even if
@@ -81,10 +98,31 @@ export function redact(text: string, options: RedactOptions): RedactResult {
 
   const candidates = runRules(text, rules).filter((f) => !literals.some((l) => overlaps(l, f)));
   const resolved = resolveOverlaps(candidates);
-  const all = resolveOverlaps([...resolved, ...propagate(text, resolved, literals)]);
+  const findings = resolveOverlaps([...resolved, ...propagate(text, resolved, literals)]);
+  return { text, escapes, counters, findings };
+}
 
+/** Values that need a key from `keyOf` (redacting findings), deduplicated, in order. */
+export function valuesToKey(plan: RedactionPlan): string[] {
+  const out = new Set<string>();
+  for (const f of plan.findings) {
+    if (DEFAULT_ACTION[f.severity] === "redact") out.add(plan.text.slice(f.start, f.end));
+  }
+  return [...out];
+}
+
+/** Assigns placeholders (FR-RH-1) and builds the sanitized text. Pure. */
+export function assignPlaceholders(
+  plan: RedactionPlan,
+  scope: ScopeState = EMPTY_SCOPE,
+  keyOf: ValueKeyFn = plainValueKey,
+): RedactResult {
+  const { text } = plan;
+  const counters: Record<string, number> = { ...plan.counters };
+  const byKey = new Map(scope.byKey);
+  const edits: Edit[] = [...plan.escapes];
   const findings: ResolvedFinding[] = [];
-  for (const f of all) {
+  for (const f of plan.findings) {
     const action = DEFAULT_ACTION[f.severity];
     if (action === "flag") {
       findings.push({ ...f, action });
@@ -103,6 +141,11 @@ export function redact(text: string, options: RedactOptions): RedactResult {
   }
 
   return { sanitized: applyEdits(text, edits), findings, scope: { counters, byKey } };
+}
+
+export function redact(text: string, options: RedactOptions): RedactResult {
+  const { rules, scope = EMPTY_SCOPE, keyOf = plainValueKey } = options;
+  return assignPlaceholders(planRedaction(text, rules, scope), scope, keyOf);
 }
 
 /**

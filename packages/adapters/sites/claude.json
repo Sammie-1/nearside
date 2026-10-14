@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "site": "claude.ai",
+  "version": 1,
+  "hosts": ["claude.ai"],
+  "verified": null,
+  "input": { "selector": "div[contenteditable='true'].ProseMirror", "insert": "synthetic-paste" },
+  "conversationId": { "from": "url-path", "pattern": "^/chat/([0-9a-fA-F-]{8,})" },
+  "responses": { "container": "[data-testid='assistant-message'], .font-claude-response", "copyButton": "button[data-testid='action-bar-copy']" },
+  "health": { "mustExist": ["div[contenteditable='true'].ProseMirror"] }
+}

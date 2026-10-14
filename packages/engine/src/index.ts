@@ -15,10 +15,15 @@ export {
 export { overlaps, resolveOverlaps } from "./fusion.js";
 export {
   redact,
+  planRedaction,
+  assignPlaceholders,
+  valuesToKey,
   EMPTY_SCOPE,
   plainValueKey,
   type RedactOptions,
   type RedactResult,
+  type RedactionPlan,
+  type Edit,
   type ScopeState,
   type ValueKeyFn,
 } from "./redact.js";
@@ -43,3 +48,20 @@ export {
   type MaskSpan,
   type ModelInput,
 } from "./gate.js";
+export { utf8Encode, utf8Decode } from "./utf8.js";
+export {
+  Vault,
+  VaultError,
+  MemoryVaultStore,
+  DEFAULT_TTL_MS,
+  MAX_TTL_MS,
+  type ScopeInfo,
+  type ScopeRecord,
+  type VaultCrypto,
+  type VaultEntry,
+  type VaultKey,
+  type VaultKeys,
+  type VaultOptions,
+  type VaultStore,
+} from "./vault.js";
+export { rehydrate, type Rehydration, type Segment, type SegmentKind } from "./rehydrate.js";

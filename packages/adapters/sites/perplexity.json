@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "site": "perplexity.ai",
+  "version": 1,
+  "hosts": ["perplexity.ai", "www.perplexity.ai"],
+  "verified": null,
+  "input": { "selector": "#ask-input[contenteditable='true'], textarea[placeholder]", "insert": "synthetic-paste" },
+  "conversationId": { "from": "url-path", "pattern": "^/search/([A-Za-z0-9._-]{6,})" },
+  "responses": { "container": "div.prose", "copyButton": "button[aria-label='Copy']" },
+  "health": { "mustExist": ["#ask-input[contenteditable='true'], textarea[placeholder]"] }
+}

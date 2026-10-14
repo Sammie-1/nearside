@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "site": "copilot.microsoft.com",
+  "version": 1,
+  "hosts": ["copilot.microsoft.com"],
+  "verified": null,
+  "input": { "selector": "textarea#userInput, textarea[data-testid='composer-input']", "insert": "setRangeText" },
+  "conversationId": { "from": "url-path", "pattern": "^/chats/([A-Za-z0-9_-]{6,})" },
+  "responses": { "container": "[data-content='ai-message']", "copyButton": "button[data-testid='copy-message-button']" },
+  "health": { "mustExist": ["textarea#userInput, textarea[data-testid='composer-input']"] }
+}

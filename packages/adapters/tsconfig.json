@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // DOM-free like the engine: adapters are data plus pure matching.
+    "lib": ["ES2023"],
+    "types": [],
+    "resolveJsonModule": true,
+    "noEmit": true,
+    "paths": {
+      "@nearside/engine": ["../engine/src/index.ts"]
+    }
+  },
+  "include": ["src", "sites"]
+}
