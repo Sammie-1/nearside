@@ -19,7 +19,7 @@ import { base64UrlDecode, base64UrlEncode } from "./base64url.js";
 import { assignPlaceholders, planRedaction, valuesToKey } from "./redact.js";
 import type { RedactResult, ScopeState } from "./redact.js";
 import type { CompiledRule } from "./rule-engine.js";
-import type { EntityType } from "./types.js";
+import type { EntityType, Span } from "./types.js";
 import { utf8Decode, utf8Encode } from "./utf8.js";
 
 type Bytes = Uint8Array<ArrayBuffer>;
@@ -212,9 +212,9 @@ export class Vault {
   /**
    * Redacts `text` in `scope` and persists new mappings (FR-RH-1, FR-RH-2). Counters and
    * placeholders continue across pastes in the scope. Returns findings and sanitized text;
-   * the returned scope state holds hashes only.
+   * the returned scope state holds hashes only. `extra`: spans the user marked (FR-UI-3).
    */
-  redact(scope: string, text: string, rules: readonly CompiledRule[]): Promise<RedactResult> {
+  redact(scope: string, text: string, rules: readonly CompiledRule[], extra: readonly Span[] = []): Promise<RedactResult> {
     return this.withLock(scope, async () => {
       const now = this.now();
       const record: ScopeRecord = (await this.live(scope)) ?? {
@@ -230,7 +230,7 @@ export class Vault {
         counters: record.counters,
         byKey: new Map(record.entries.map((e) => [e.hash, e.ph])),
       };
-      const plan = planRedaction(text, rules, state);
+      const plan = planRedaction(text, rules, state, extra);
       const hashes = new Map<string, string>();
       for (const value of valuesToKey(plan)) hashes.set(value, await this.hash(record.id, value));
       const result = assignPlaceholders(plan, state, (_type, value) => {

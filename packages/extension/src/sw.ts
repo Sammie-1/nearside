@@ -100,7 +100,7 @@ async function onContent(message: unknown, sender: chrome.runtime.MessageSender)
   }
   const scope = await scopeForTab(sender.tab.id, sender.url);
   if (scope === undefined) return { ok: false, reason: "unsupported-site" };
-  const r = await engine({ kind: "scan", scope, text: req.text });
+  const r = await engine({ kind: "scan", scope, text: req.text, ...(req.extra ? { extra: req.extra } : {}) });
   if (!r.ok || r.kind !== "scan") return { ok: false, reason: "engine-error" };
   return { ok: true, sanitized: r.sanitized, findings: r.findings, timings: { engineMs: r.engineMs } };
 }

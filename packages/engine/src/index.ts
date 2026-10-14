@@ -18,6 +18,7 @@ export {
   planRedaction,
   assignPlaceholders,
   valuesToKey,
+  USER_DETECTOR,
   EMPTY_SCOPE,
   plainValueKey,
   type RedactOptions,

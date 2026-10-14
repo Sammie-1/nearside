@@ -179,3 +179,32 @@ describe("policy and overlaps", () => {
     expect(r.findings.map((f) => f.detector)).toEqual(["rule:aws-access-key-id"]);
   });
 });
+
+describe("redact placements and user spans (FR-UI-3)", () => {
+  it("reports where each placeholder sits in the sanitized text, after literal escapes", () => {
+    const text = `see <EMAIL_9> then ${KEY_A} and ${KEY_B}`;
+    const r = redact(text, { rules: [AWS] });
+    expect(r.placed).toHaveLength(2);
+    r.findings.forEach((f, i) => {
+      const at = r.placed[i];
+      expect(at && r.sanitized.slice(at.start, at.end)).toBe(f.placeholder);
+    });
+    expect(r.sanitized.startsWith(`see <${E}EMAIL_9>`)).toBe(true);
+  });
+
+  it("redacts user-marked spans as SECRET and keeps rule findings", () => {
+    const text = `token hunter-two-three key ${KEY_A}`;
+    const start = text.indexOf("hunter");
+    const r = redact(text, { rules: [AWS], extra: [{ start, end: start + 16 }] });
+    expect(r.sanitized).toBe("token <SECRET_1> key <AWS_ACCESS_KEY_1>");
+    expect(r.findings[0]).toMatchObject({ type: "SECRET", severity: "high", detector: "user", action: "redact" });
+  });
+
+  it("ignores user spans that are out of bounds, empty, or cover a placeholder literal", () => {
+    const text = "keep <EMAIL_1> as is";
+    const lit = text.indexOf("<");
+    const r = redact(text, { rules: [AWS], extra: [{ start: -1, end: 3 }, { start: 2, end: 2 }, { start: lit, end: lit + 9 }, { start: 0, end: 999 }] });
+    expect(r.findings).toEqual([]);
+    expect(r.sanitized).toBe(`keep <${E}EMAIL_1> as is`);
+  });
+});

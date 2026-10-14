@@ -14,9 +14,17 @@ export const MAX_PASTE_CHARS = 4 * 1024 * 1024;
 
 // ── content script → service worker ─────────────────────────────────────────────────────
 
+/** At most this many user-marked spans per review (FR-UI-3). */
+export const MAX_EXTRA_SPANS = 1000;
+
+export interface WireSpan {
+  readonly start: number;
+  readonly end: number;
+}
+
 export type ContentRequest =
   | { readonly kind: "warm" }
-  | { readonly kind: "scan"; readonly text: string };
+  | { readonly kind: "scan"; readonly text: string; readonly extra?: readonly WireSpan[] };
 
 export interface WireFinding {
   readonly start: number;
@@ -25,6 +33,9 @@ export interface WireFinding {
   readonly severity: Severity;
   readonly action: Action;
   readonly placeholder?: string;
+  /** Placeholder position in the sanitized text (redacted findings only). */
+  readonly outStart?: number;
+  readonly outEnd?: number;
 }
 
 /** Reply to "warm": true once the offscreen engine has answered a ping (rules + vault ready). */
@@ -51,15 +62,32 @@ export function parseContentRequest(x: unknown): ContentRequest | undefined {
   const m = x as Record<string, unknown>;
   if (m.kind === "warm") return { kind: "warm" };
   if (m.kind === "scan" && typeof m.text === "string" && m.text.length <= MAX_PASTE_CHARS) {
-    return { kind: "scan", text: m.text };
+    if (m.extra === undefined) return { kind: "scan", text: m.text };
+    const extra = parseSpans(m.extra, m.text.length);
+    return extra === undefined ? undefined : { kind: "scan", text: m.text, extra };
   }
   return undefined;
+}
+
+function parseSpans(x: unknown, length: number): WireSpan[] | undefined {
+  if (!Array.isArray(x) || x.length > MAX_EXTRA_SPANS) return undefined;
+  const out: WireSpan[] = [];
+  for (const s of x as unknown[]) {
+    if (typeof s !== "object" || s === null) return undefined;
+    const { start, end } = s as Record<string, unknown>;
+    if (!Number.isInteger(start) || !Number.isInteger(end)) return undefined;
+    const a = start as number;
+    const b = end as number;
+    if (a < 0 || b > length || b <= a) return undefined;
+    out.push({ start: a, end: b });
+  }
+  return out;
 }
 
 // ── service worker → offscreen document (→ engine worker) ───────────────────────────────
 
 export type EngineRequest =
-  | { readonly kind: "scan"; readonly scope: string; readonly text: string }
+  | { readonly kind: "scan"; readonly scope: string; readonly text: string; readonly extra?: readonly WireSpan[] }
   | { readonly kind: "rekey"; readonly from: string; readonly to: string }
   | { readonly kind: "wipe"; readonly scope?: string }
   | { readonly kind: "purge" }

@@ -35,15 +35,19 @@ async function handle(req: EngineRequest): Promise<EngineResponse> {
   switch (req.kind) {
     case "scan": {
       const t0 = performance.now();
-      const r = await v.redact(req.scope, req.text, rules);
-      const findings = r.findings.map<WireFinding>((f) => ({
-        start: f.start,
-        end: f.end,
-        type: f.type,
-        severity: f.severity,
-        action: f.action,
-        ...(f.placeholder === undefined ? {} : { placeholder: f.placeholder }),
-      }));
+      const r = await v.redact(req.scope, req.text, rules, req.extra ?? []);
+      const findings = r.findings.map<WireFinding>((f, i) => {
+        const at = r.placed[i];
+        return {
+          start: f.start,
+          end: f.end,
+          type: f.type,
+          severity: f.severity,
+          action: f.action,
+          ...(f.placeholder === undefined ? {} : { placeholder: f.placeholder }),
+          ...(at === undefined ? {} : { outStart: at.start, outEnd: at.end }),
+        };
+      });
       return { ok: true, kind: "scan", sanitized: r.sanitized, findings, engineMs: performance.now() - t0 };
     }
     case "rekey":
