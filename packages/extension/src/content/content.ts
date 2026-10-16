@@ -12,17 +12,19 @@
 //           bypass applies at once), or "Insert original" on the toast; unless policy forbids
 // FR-UI-1   toast with counts, Review and Insert original; FR-UI-2/3 review panel for
 //           Critical findings before insertion (default mode, open question 4)
+// FR-RH-3/4 restore pill + overlay and copy with originals (restore.ts)
 // The paste text stays in this isolated world; originals never come back from the engine.
 // Nothing here logs.
 
 import { adapterFor } from "@nearside/adapters";
 import type { InsertMethod } from "@nearside/adapters";
 import { ADAPTERS } from "../adapters.js";
-import type { ContentRequest, ScanResponse, WireSpan } from "../protocol.js";
+import type { ContentRequest, OriginalsResponse, ScanResponse, WireSpan } from "../protocol.js";
 import { fallbackRedact } from "./fallback.js";
 import { insertText, ownEvents } from "./insert.js";
 import { beginInsert, replaceInserted } from "./replace.js";
 import type { Inserted } from "./replace.js";
+import { installRestore } from "./restore.js";
 import { applyDecisions, needsReview } from "./review.js";
 import type { ReviewMode } from "./review.js";
 import { installKeyGuard, openReview, redactedToast, showNotice } from "./ui.js";
@@ -62,7 +64,13 @@ function loadSettings(): void {
 }
 
 const adapter = adapterFor(location.href, ADAPTERS);
-if (adapter) install(adapter.input.selector, adapter.input.insert);
+if (adapter) {
+  install(adapter.input.selector, adapter.input.insert);
+  installRestore(adapter.responses.container, async () => {
+    const r: unknown = await send({ kind: "originals" });
+    return typeof r === "object" && r !== null && (r as { ok?: unknown }).ok === true ? (r as OriginalsResponse) : { ok: false };
+  });
+}
 
 function send(req: ContentRequest): Promise<unknown> {
   return chrome.runtime.sendMessage(req);

@@ -233,3 +233,76 @@ test.describe("review panel and toast (FR-UI-1/2/3, FR-INT-6)", () => {
     await page.waitForFunction((m) => window.__site?.getText() === `mail ${m}`, MAIL);
   });
 });
+
+test.describe("restore (FR-RH-3, FR-RH-4)", () => {
+  const MAIL = "mei.kowalski@tidewater-systems.co"; // invented
+  const REPLY = "Looks like <EMAIL_1> is the problem. Try rotating <EMAIL_1>.";
+
+  async function askAndGetReply(page: Page): Promise<void> {
+    await page.goto(`${BASE_URL}/textarea.html?interceptor=off`);
+    await page.waitForFunction(() => window.__site !== undefined);
+    expect(await paste(page, `mail ${MAIL} bounces`)).toBe("mail <EMAIL_1> bounces");
+    const replies = page.getByTestId("assistant-message");
+    await page.locator("#send").click();
+    await expect(replies).toHaveText([REPLY]);
+  }
+
+  async function axText(page: Page): Promise<string> {
+    const cdp = await page.context().newCDPSession(page);
+    const { nodes } = (await cdp.send("Accessibility.getFullAXTree")) as { nodes: { name?: { value?: string } }[] };
+    await cdp.detach();
+    return nodes.map((n) => n.name?.value ?? "").join("\n");
+  }
+
+  test("Restore shows originals in the overlay only; Copy yields the restored answer", async () => {
+    const page = await context.newPage();
+    await askAndGetReply(page);
+    await expect.poll(() => axButtons(page)).toContain("Restore values");
+    await clickByRole(page, "button", "Restore values");
+    await expect.poll(() => axText(page)).toContain(MAIL);
+    // Site-owned nodes keep the placeholders; nothing restored lands in the page's DOM.
+    await expect(page.getByTestId("assistant-message")).toHaveText(REPLY);
+    expect(await page.evaluate(() => document.documentElement.outerHTML)).not.toContain(MAIL);
+    await clickByRole(page, "button", "Copy");
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(
+      `Looks like ${MAIL} is the problem. Try rotating ${MAIL}.`,
+    );
+  });
+
+  test("after a restore, Ctrl+C inside an answer copies originals", async () => {
+    const page = await context.newPage();
+    await askAndGetReply(page);
+    await expect.poll(() => axButtons(page)).toContain("Restore values");
+    await clickByRole(page, "button", "Restore values");
+    await expect.poll(() => axText(page)).toContain(MAIL);
+    await page.evaluate(() => {
+      const node = document.querySelector("[data-testid='assistant-message']");
+      if (!node) throw new Error("no answer");
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const sel = document.getSelection();
+      sel?.removeAllRanges();
+      sel?.addRange(range);
+    });
+    await page.keyboard.press("ControlOrMeta+C");
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain(MAIL);
+  });
+
+  test("a different tab's conversation cannot restore these values", async () => {
+    const page = await context.newPage();
+    await askAndGetReply(page);
+    // Same answer text injected into a fresh tab: its scope has no mappings.
+    const other = await context.newPage();
+    await other.goto(`${BASE_URL}/textarea.html?interceptor=off`);
+    await other.evaluate((reply) => {
+      const bot = document.createElement("div");
+      bot.dataset.testid = "assistant-message";
+      bot.textContent = reply;
+      document.body.append(bot);
+    }, REPLY);
+    await expect.poll(() => axButtons(other)).toContain("Restore values");
+    await clickByRole(other, "button", "Restore values");
+    await other.waitForTimeout(500);
+    expect(await axText(other)).not.toContain(MAIL);
+  });
+});

@@ -61,6 +61,8 @@ async function handle(req: EngineRequest): Promise<EngineResponse> {
       return { ok: true, kind: "done" };
     case "ping":
       return { ok: true, kind: "done" };
+    case "originals":
+      return { ok: true, kind: "originals", entries: [...(await v.originals(req.scope))] };
   }
 }
 

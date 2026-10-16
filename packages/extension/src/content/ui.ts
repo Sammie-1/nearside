@@ -3,6 +3,7 @@
 // screen-reader labels (FR-UI-6). The review panel shows the user's own paste back to them;
 // values exist only as text nodes inside the closed root, never in attributes.
 
+import type { Segment } from "@nearside/engine";
 import type { WireFinding, WireSpan } from "../protocol.js";
 import { segments, summarize } from "./review.js";
 
@@ -38,6 +39,18 @@ button.primary { background: var(--accent); color: var(--bg); border-color: var(
   font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; }
 .hl { font: inherit; color: inherit; padding: 0 2px; border: 0; border-radius: 3px; background: var(--hl); }
 .hl[aria-pressed="false"] { background: var(--hl-off); text-decoration: line-through; }
+.pill { position: fixed; right: 16px; bottom: 72px; z-index: 2147483646; background: var(--bg);
+  border: 1px solid var(--line); border-radius: 999px; padding: 4px 6px 4px 12px; display: flex; gap: 8px;
+  align-items: center; box-shadow: 0 4px 14px rgba(0,0,0,.15); }
+.overlay { position: fixed; right: 16px; bottom: 16px; z-index: 2147483647; width: min(640px, calc(100vw - 32px));
+  max-height: min(70vh, 720px); background: var(--bg); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: 0 12px 40px rgba(0,0,0,.3); display: flex; flex-direction: column; }
+.overlay header, .overlay footer { padding: 10px 14px; display: flex; gap: 8px; align-items: center; }
+.overlay header { border-bottom: 1px solid var(--line); }
+.overlay header h2 { margin: 0; font-size: 14px; font-weight: 600; flex: 1; }
+.overlay footer { border-top: 1px solid var(--line); justify-content: flex-end; }
+.restored { text-decoration: underline dotted; text-underline-offset: 3px; }
+.unknown { text-decoration: underline wavy var(--err); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 `;
 
@@ -305,4 +318,75 @@ export function openReview(opts: ReviewOptions): Promise<ReviewOutcome> {
     w.append(backdrop);
     okBtn.focus();
   });
+}
+
+// ── Restore (FR-RH-3, FR-RH-4) ──────────────────────────────────────────────────────────
+
+export function showRestorePill(label: string, onRestore: () => void): void {
+  const w = ui();
+  let pill = w.querySelector<HTMLDivElement>(".pill");
+  if (!pill) {
+    pill = el("div", { className: "pill" });
+    pill.setAttribute("role", "region");
+    pill.setAttribute("aria-label", "Nearside restore");
+    w.append(pill);
+  }
+  const btn = el("button", { type: "button", className: "primary", textContent: "Restore values" });
+  btn.addEventListener("click", onRestore);
+  pill.replaceChildren(el("span", { textContent: label }), btn);
+}
+
+export function hideRestorePill(): void {
+  wrap?.querySelector(".pill")?.remove();
+}
+
+/**
+ * Shows a restored answer in an extension-owned, non-modal overlay. Restored values are
+ * underlined and titled "restored locally"; unknown placeholders get a wavy underline.
+ */
+export function openRestoreOverlay(segs: readonly Segment[], copyText: string): void {
+  const w = ui();
+  w.querySelector(".overlay")?.remove();
+  const overlay = el("div", { className: "overlay" });
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-label", "Restored answer");
+  const body = el("pre", { className: "text", tabIndex: 0 });
+  body.setAttribute("aria-label", "Answer with values restored locally");
+  for (const seg of segs) {
+    if (seg.kind === "restored") {
+      body.append(el("span", { className: "restored", title: `${seg.placeholder ?? ""} restored locally`, textContent: seg.text }));
+    } else if (seg.kind === "unknown") {
+      body.append(el("span", { className: "unknown", title: "Not a placeholder from this conversation", textContent: seg.text }));
+    } else {
+      body.append(document.createTextNode(seg.text));
+    }
+  }
+  const status = el("span", { className: "sr" });
+  status.setAttribute("role", "status");
+  const copy = el("button", { type: "button", className: "primary", textContent: "Copy" });
+  copy.addEventListener("click", () => {
+    navigator.clipboard.writeText(copyText).then(
+      () => {
+        status.textContent = "Copied with values restored.";
+        copy.textContent = "Copied";
+      },
+      () => {
+        status.textContent = "Copy failed.";
+      },
+    );
+  });
+  const close = el("button", { type: "button", textContent: "Close" });
+  close.addEventListener("click", () => {
+    overlay.remove();
+  });
+  overlay.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") overlay.remove();
+  });
+  overlay.append(
+    el("header", {}, el("h2", { textContent: "Restored locally — not sent anywhere" })),
+    body,
+    el("footer", {}, status, close, copy),
+  );
+  w.append(overlay);
+  copy.focus();
 }

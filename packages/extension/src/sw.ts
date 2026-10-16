@@ -4,7 +4,7 @@
 import { adapterFor, conversationId, isTabScope, scopeFor } from "@nearside/adapters";
 import { ADAPTERS } from "./adapters.js";
 import { parseContentRequest } from "./protocol.js";
-import type { EngineRequest, EngineResponse, OffscreenEnvelope, ScanResponse, WarmResponse } from "./protocol.js";
+import type { EngineRequest, EngineResponse, OffscreenEnvelope, OriginalsResponse, ScanResponse, WarmResponse } from "./protocol.js";
 
 const OFFSCREEN_URL = "offscreen.html";
 const PURGE_ALARM = "vault-purge";
@@ -87,7 +87,9 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 
 // ── Content-script requests ─────────────────────────────────────────────────────────────
 
-async function onContent(message: unknown, sender: chrome.runtime.MessageSender): Promise<ScanResponse | WarmResponse> {
+type ContentResponse = ScanResponse | WarmResponse | OriginalsResponse;
+
+async function onContent(message: unknown, sender: chrome.runtime.MessageSender): Promise<ContentResponse> {
   const req = parseContentRequest(message);
   // Only our own content scripts in a top-level frame of a supported site.
   if (!req || sender.id !== chrome.runtime.id || sender.tab?.id === undefined || sender.frameId !== 0 || !sender.url) {
@@ -100,12 +102,18 @@ async function onContent(message: unknown, sender: chrome.runtime.MessageSender)
   }
   const scope = await scopeForTab(sender.tab.id, sender.url);
   if (scope === undefined) return { ok: false, reason: "unsupported-site" };
+  if (req.kind === "originals") {
+    // The scope comes from the browser-verified sender URL: a tab can only read its own
+    // conversation's mappings, whatever the message claims.
+    const r = await engine({ kind: "originals", scope });
+    return r.ok && r.kind === "originals" ? { ok: true, entries: r.entries } : { ok: false };
+  }
   const r = await engine({ kind: "scan", scope, text: req.text, ...(req.extra ? { extra: req.extra } : {}) });
   if (!r.ok || r.kind !== "scan") return { ok: false, reason: "engine-error" };
   return { ok: true, sanitized: r.sanitized, findings: r.findings, timings: { engineMs: r.engineMs } };
 }
 
-chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse: (r: ScanResponse | WarmResponse) => void) => {
+chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse: (r: ContentResponse) => void) => {
   if (typeof message === "object" && message !== null && (message as { target?: unknown }).target === "offscreen") {
     return false; // for the offscreen document
   }
