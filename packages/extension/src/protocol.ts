@@ -98,7 +98,8 @@ export type EngineRequest =
   | { readonly kind: "wipe"; readonly scope?: string }
   | { readonly kind: "purge" }
   | { readonly kind: "ping" }
-  | { readonly kind: "originals"; readonly scope: string };
+  | { readonly kind: "originals"; readonly scope: string }
+  | { readonly kind: "config"; readonly ttlMs: number };
 
 export type EngineResponse =
   | { readonly ok: true; readonly kind: "scan"; readonly sanitized: string; readonly findings: readonly WireFinding[]; readonly engineMs: number }
@@ -124,4 +125,13 @@ export interface WorkerRequest {
 export interface WorkerResponse {
   readonly id: number;
   readonly response: EngineResponse;
+}
+
+// ── popup → service worker ──────────────────────────────────────────────────────────────
+
+/** Accepted only from the extension's own popup page. */
+export type AdminRequest = { readonly kind: "wipe-all" };
+
+export function isAdminRequest(x: unknown): x is AdminRequest {
+  return typeof x === "object" && x !== null && (x as { kind?: unknown }).kind === "wipe-all";
 }

@@ -19,6 +19,8 @@
 import { adapterFor } from "@nearside/adapters";
 import type { InsertMethod } from "@nearside/adapters";
 import { ADAPTERS } from "../adapters.js";
+import { DEFAULT_SETTINGS, isActiveOn, parseSettings } from "../settings.js";
+import type { Settings } from "../settings.js";
 import type { ContentRequest, OriginalsResponse, ScanResponse, WireSpan } from "../protocol.js";
 import { fallbackRedact } from "./fallback.js";
 import { insertText, ownEvents } from "./insert.js";
@@ -26,7 +28,6 @@ import { beginInsert, replaceInserted } from "./replace.js";
 import type { Inserted } from "./replace.js";
 import { installRestore } from "./restore.js";
 import { applyDecisions, needsReview } from "./review.js";
-import type { ReviewMode } from "./review.js";
 import { installKeyGuard, openReview, redactedToast, showNotice } from "./ui.js";
 import type { ReviewState } from "./ui.js";
 
@@ -38,26 +39,12 @@ const RESCAN_DEADLINE_MS = 5000;
 const BYPASS_WINDOW_MS = 5000;
 let engineReady = false;
 
-/** What to do when the engine fails or misses the deadline (FR-CFG-1; policy later). */
-type FailMode = "rules-only" | "block";
-
-interface Settings {
-  readonly failMode: FailMode;
-  readonly allowBypass: boolean;
-  readonly review: ReviewMode;
-}
-const DEFAULTS: Settings = { failMode: "rules-only", allowBypass: true, review: "critical" };
-let settings: Settings = DEFAULTS;
+let settings: Settings = DEFAULT_SETTINGS;
 
 function loadSettings(): void {
   chrome.storage.local.get("settings").then(
     (v) => {
-      const s = (v as { settings?: Partial<Settings> }).settings;
-      settings = {
-        failMode: s?.failMode === "block" ? "block" : "rules-only",
-        allowBypass: s?.allowBypass !== false,
-        review: s?.review === "always" || s?.review === "off" ? s.review : "critical",
-      };
+      settings = parseSettings((v as { settings?: unknown }).settings);
     },
     () => undefined,
   );
@@ -135,6 +122,8 @@ function install(selector: string, method: InsertMethod): void {
       const target = e.target instanceof Element ? e.target.closest<HTMLElement>(selector) : null;
       const text = e.clipboardData?.getData("text/plain") ?? "";
       if (!target || text === "") return;
+      // Turned off globally or for this site by the user (FR-CFG-1): the site handles the paste.
+      if (!adapter || !isActiveOn(settings, adapter.site)) return;
       if (e.timeStamp < bypassUntil && settings.allowBypass) {
         bypassUntil = 0;
         showNotice("Pasted without Nearside.", "warn");

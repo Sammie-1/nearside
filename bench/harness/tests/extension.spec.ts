@@ -306,3 +306,66 @@ test.describe("restore (FR-RH-3, FR-RH-4)", () => {
     expect(await axText(other)).not.toContain(MAIL);
   });
 });
+
+test.describe("popup and settings (FR-UI-4, FR-CFG-1, FR-RH-8)", () => {
+  const MAIL = "mei.kowalski@tidewater-systems.co"; // invented
+
+  async function openPopup(): Promise<Page> {
+    const sw = context.serviceWorkers()[0];
+    if (!sw) throw new Error("no service worker");
+    const id = new URL(sw.url()).host;
+    const popup = await context.newPage();
+    await popup.goto(`chrome-extension://${id}/popup.html`);
+    return popup;
+  }
+
+  test("turning Nearside off for a site lets the site handle pastes", async () => {
+    await setSettings({ review: "off", disabledSites: ["127.0.0.1"] });
+    const page = await context.newPage();
+    await page.goto(`${BASE_URL}/textarea.html?interceptor=off`);
+    await page.waitForFunction(() => window.__site !== undefined);
+    await page.waitForTimeout(300); // settings load
+    expect(await paste(page, `mail ${MAIL}`)).toBe(`mail ${MAIL}`);
+  });
+
+  test("the popup shows today's counts and saves settings", async () => {
+    const page = await context.newPage();
+    await page.goto(`${BASE_URL}/textarea.html?interceptor=off`);
+    await page.waitForFunction(() => window.__site !== undefined);
+    await paste(page, `mail ${MAIL}`);
+    const popup = await openPopup();
+    await expect(popup.locator("#today")).toContainText("1 paste scanned, 1 value redacted");
+    await expect(popup.locator("#today")).not.toContainText(MAIL);
+    await popup.locator("#review").selectOption("always");
+    await expect(popup.locator("#status")).toHaveText("Saved.");
+    const sw = context.serviceWorkers()[0];
+    const stored = await sw?.evaluate(async () => {
+      const api = (globalThis as unknown as { chrome: { storage: { local: { get(k: string): Promise<Record<string, unknown>> } } } }).chrome;
+      return (await api.storage.local.get("settings")).settings;
+    });
+    expect(stored).toMatchObject({ review: "always" });
+  });
+
+  test("wipe all (two clicks) removes every saved value", async () => {
+    const page = await context.newPage();
+    await page.goto(`${BASE_URL}/textarea.html?interceptor=off`);
+    await page.waitForFunction(() => window.__site !== undefined);
+    await paste(page, `mail ${MAIL}`);
+    await page.locator("#send").click();
+    await expect(page.getByTestId("assistant-message")).toHaveCount(1);
+
+    const popup = await openPopup();
+    await popup.locator("#wipe").click();
+    await expect(popup.locator("#wipe")).toHaveText("Click again to wipe everything");
+    await popup.locator("#wipe").click();
+    await expect(popup.locator("#status")).toHaveText("All saved values wiped.");
+
+    await page.bringToFront();
+    await expect.poll(() => axButtons(page)).toContain("Restore values");
+    await clickByRole(page, "button", "Restore values");
+    await page.waitForTimeout(500);
+    const cdp = await page.context().newCDPSession(page);
+    const { nodes } = (await cdp.send("Accessibility.getFullAXTree")) as { nodes: { name?: { value?: string } }[] };
+    expect(nodes.map((n) => n.name?.value ?? "").join("\n")).not.toContain(MAIL);
+  });
+});

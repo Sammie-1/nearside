@@ -4,6 +4,9 @@
 // placeholders the engine left alone stay exactly as the engine produced them.
 
 import type { WireFinding } from "../protocol.js";
+import type { ReviewMode } from "../settings.js";
+
+export type { ReviewMode } from "../settings.js";
 
 export interface Placed extends WireFinding {
   readonly outStart: number;
@@ -48,8 +51,6 @@ export const needsReview = (findings: readonly WireFinding[], mode: ReviewMode):
   mode === "always"
     ? findings.some((f) => f.action === "redact")
     : mode === "critical" && findings.some((f) => f.action === "redact" && f.severity === "critical");
-
-export type ReviewMode = "critical" | "always" | "off";
 
 /**
  * Text to insert: the sanitized text with every finding in `unredacted` (indices into

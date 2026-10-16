@@ -3,7 +3,8 @@
 
 import { adapterFor, conversationId, isTabScope, scopeFor } from "@nearside/adapters";
 import { ADAPTERS } from "./adapters.js";
-import { parseContentRequest } from "./protocol.js";
+import { isAdminRequest, parseContentRequest } from "./protocol.js";
+import { addToStats, localDay, parseSettings } from "./settings.js";
 import type { EngineRequest, EngineResponse, OffscreenEnvelope, OriginalsResponse, ScanResponse, WarmResponse } from "./protocol.js";
 
 const OFFSCREEN_URL = "offscreen.html";
@@ -110,12 +111,54 @@ async function onContent(message: unknown, sender: chrome.runtime.MessageSender)
   }
   const r = await engine({ kind: "scan", scope, text: req.text, ...(req.extra ? { extra: req.extra } : {}) });
   if (!r.ok || r.kind !== "scan") return { ok: false, reason: "engine-error" };
+  if (req.extra === undefined) recordStats(r.findings.filter((f) => f.action === "redact").map((f) => f.type));
   return { ok: true, sanitized: r.sanitized, findings: r.findings, timings: { engineMs: r.engineMs } };
 }
 
-chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse: (r: ContentResponse) => void) => {
+// ── Local counters for the popup (FR-UI-4): types only, serialised writes ───────────────
+
+let statsChain: Promise<void> = Promise.resolve();
+function recordStats(types: readonly string[]): void {
+  statsChain = statsChain
+    .then(async () => {
+      const { stats } = await chrome.storage.local.get("stats");
+      await chrome.storage.local.set({ stats: addToStats(stats, localDay(), types) });
+    })
+    .catch(() => undefined);
+}
+
+// ── Settings → engine (vault TTL, FR-RH-8) ──────────────────────────────────────────────
+
+async function applySettings(): Promise<void> {
+  const { settings } = await chrome.storage.local.get("settings");
+  await engine({ kind: "config", ttlMs: parseSettings(settings).vaultTtlHours * 3_600_000 });
+}
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && "settings" in changes) void applySettings();
+});
+
+const POPUP_URL = chrome.runtime.getURL("popup.html");
+
+chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse: (r: ContentResponse | { ok: boolean }) => void) => {
   if (typeof message === "object" && message !== null && (message as { target?: unknown }).target === "offscreen") {
     return false; // for the offscreen document
+  }
+  if (isAdminRequest(message)) {
+    // Only the extension's own popup page (toolbar or opened in a tab). Content scripts always
+    // report the web page's URL, and pages cannot load non-web-accessible extension pages.
+    if (sender.id !== chrome.runtime.id || sender.url !== POPUP_URL) {
+      sendResponse({ ok: false });
+      return false;
+    }
+    engine({ kind: "wipe" }).then(
+      (r) => {
+        sendResponse({ ok: r.ok });
+      },
+      () => {
+        sendResponse({ ok: false });
+      },
+    );
+    return true;
   }
   onContent(message, sender).then(sendResponse, () => {
     sendResponse({ ok: false, reason: "engine-error" });
@@ -127,10 +170,11 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse: (r
 
 chrome.runtime.onInstalled.addListener(() => {
   void chrome.alarms.create(PURGE_ALARM, { periodInMinutes: 15 });
+  void applySettings();
 });
 chrome.runtime.onStartup.addListener(() => {
   void chrome.alarms.create(PURGE_ALARM, { periodInMinutes: 15 });
-  void engine({ kind: "purge" });
+  void applySettings().then(() => engine({ kind: "purge" }));
 });
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === PURGE_ALARM) void engine({ kind: "purge" });
