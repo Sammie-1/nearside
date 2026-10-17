@@ -1,6 +1,8 @@
 // PasteBench CLI.
 //   generate  write the dataset as JSONL (bench/pastebench/data/)
 //   run       generate in memory, score the rules-only engine, write bench/results/*.json
+//   ner       model v1 data: gated, masked model input + PERSON/ADDRESS spans as JSONL
+//             (--out FILE.jsonl; --train drops unlabelled-name negatives such as git-log)
 //   gate      RQ6: model-gate input reduction and reach, write bench/results/pastebench-gate.json
 //             (token counts need packages/model/artifacts/bert-mini/vocab.txt; else chars only)
 // Options: --seed N  --synthetic N  --hard-negative N  --out DIR
@@ -8,7 +10,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import {
@@ -26,6 +28,7 @@ import type { GenerateOptions } from "./generate.js";
 import { SCHEMA_VERSION, validateDoc } from "./schema.js";
 import type { PasteDoc } from "./schema.js";
 import { compose, evaluateGate, interleave } from "./gate-eval.js";
+import { toNerRecords } from "./ner-export.js";
 import type { GateReport, TokenCounter } from "./gate-eval.js";
 import { score } from "./score.js";
 import type { MatchReport, Prediction } from "./score.js";
@@ -35,9 +38,10 @@ const DATA_DIR = join(HERE, "..", "data");
 const RESULTS_DIR = join(HERE, "..", "..", "results");
 const VOCAB = join(HERE, "..", "..", "..", "packages", "model", "artifacts", "bert-mini", "vocab.txt");
 
-function options(values: Record<string, string | undefined>): GenerateOptions {
-  const num = (v: string | undefined, d: number): number => {
+function options(values: Readonly<Record<string, string | boolean | undefined>>): GenerateOptions {
+  const num = (v: string | boolean | undefined, d: number): number => {
     if (v === undefined) return d;
+    if (typeof v !== "string") throw new Error("expected a number");
     const n = Number(v);
     if (!Number.isInteger(n) || n < 0) throw new Error(`expected a non-negative integer, got "${v}"`);
     return n;
@@ -195,6 +199,16 @@ function dist(xs: readonly number[]): Dist {
   return { p50: percentile(s, 0.5), p95: percentile(s, 0.95), max: s.at(-1) ?? 0 };
 }
 
+function runNer(opts: GenerateOptions, file: string, forTraining: boolean): void {
+  const docs = checkedDocs(opts);
+  const { records, stats } = toNerRecords(docs, ruleMasks(compileRules(BUILTIN_RULES)), { forTraining });
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, `${records.map((r) => JSON.stringify(r)).join("\n")}\n`);
+  console.log(
+    `ner: ${String(stats.records)} records, ${String(stats.spans)} spans, ${String(stats.unreachable)} gold spans hidden by the gate/masks → ${file}`,
+  );
+}
+
 function runGate(opts: GenerateOptions, out: string): void {
   const docs = checkedDocs(opts);
   const masksOf = ruleMasks(compileRules(BUILTIN_RULES));
@@ -303,6 +317,7 @@ const { positionals, values } = parseArgs({
     synthetic: { type: "string" },
     "hard-negative": { type: "string" },
     out: { type: "string" },
+    train: { type: "boolean" },
   },
 });
 
@@ -311,7 +326,11 @@ const opts = options(values);
 if (command === "generate") runGenerate(opts, values.out ?? DATA_DIR);
 else if (command === "run") runBench(opts, values.out ?? RESULTS_DIR);
 else if (command === "gate") runGate(opts, values.out ?? RESULTS_DIR);
+else if (command === "ner") {
+  if (values.out === undefined) throw new Error("ner needs --out FILE.jsonl");
+  runNer(opts, values.out, values.train === true);
+}
 else {
-  console.error("usage: cli.ts <generate|run|gate> [--seed N] [--synthetic N] [--hard-negative N] [--out DIR]");
+  console.error("usage: cli.ts <generate|run|gate|ner> [--seed N] [--synthetic N] [--hard-negative N] [--out DIR]");
   process.exitCode = 2;
 }
