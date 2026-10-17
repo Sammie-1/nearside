@@ -404,6 +404,8 @@ Rules do most of the work cheaply; the model handles what rules cannot see (name
 > 4. **Gate 1 restated** (see Milestones): budgets apply to the paste-to-insert path and to the gated model pass separately.
 >
 > **RQ6 result 2026-10-14 ([spike doc](spikes/m0-runtime.md#rq6-follow-up-gate-the-model-2026-10-14)).** The per-line gate plus `<TYPE>` masking of rule findings keeps 16% of model tokens on dense 8 KB PasteBench pastes (7–11% on mixed/clean) and reaches every PERSON and ADDRESS gold span (synthetic, tuned-on data: an upper bound). Gated lines are packed whole into 256-token windows without overlap; FR-DET-2's 512/64 chunking remains for lines longer than a window. On the M0 dev machine BERT-tiny INT8 (WASM threads) runs the gated 8 KB pass in 30–55 ms p95; BERT-mini needs 96–231 ms. Consequences: **gated-model budget p95 < 150 ms for 8 KB on the gate laptops**; model v1 targets BERT-tiny size (≈ 4 M parameters) unless M1 shows a larger model fits.
+>
+> **Model v1 2026-10-17 ([docs/model/ner-v1.md](model/ner-v1.md)).** BERT-tiny INT8 (4.5 MB), PERSON + ADDRESS, trained on gated, masked PasteBench text with disjoint name pools and a free-prose bank. PasteBench test (unseen names, same templates): PERSON strict F1 0.96, ADDRESS 1.00, no hard-negative false positives outside unlabelled git-log authors. Hand-written held-out prose: precision 0.57, recall 0.73. Consequence: model findings stay suggestions (user-confirmed), never automatic redaction, until realistic labelled data (realistic-test split) lifts the held-out numbers.
 5. **Fusion and policy (≤ 2 ms).** Merge spans, apply thresholds, allowlists and severity actions.
 6. **Replace (≤ 1 ms).** Build sanitized text and vault entries.
 
