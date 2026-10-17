@@ -250,7 +250,7 @@ Requirements are numbered for traceability into tickets and tests; P0 blocks MVP
 |---|---|---|
 | FR-WEB-1 | Static PWA that works offline after first load; all detection client-side; no backend for content. | P0 |
 | FR-WEB-2 | Two-pane scrubber: paste on the left, sanitized output on the right with highlights and a copy button. | P0 |
-| FR-WEB-3 | "Restore" pane: paste an AI answer, get originals back using the current session's mapping. | P0 |
+| FR-WEB-3 | "Restore" pane: paste an AI answer, get originals back using the current session's mapping. *M1 implementation: the session is the browser tab, held in worker memory only and forgotten when the tab closes; mappings are committed when the user copies the sanitized text, so live preview never consumes placeholder numbers. Built with esbuild (already in the repo) rather than Vite; the page CSP sets connect-src 'none'.* | P0 |
 | FR-WEB-4 | Settings, rules and allowlist management shared with the extension when installed (via extension messaging). | P1 |
 | FR-WEB-5 | Public benchmark page showing live in-browser latency on the visitor's own machine. | P1 |
 | FR-WEB-6 | Vault viewer: list active mappings, wipe per conversation or all. | P1 |
