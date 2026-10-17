@@ -25,7 +25,7 @@ const adapters = [...SITE_ADAPTERS, ...testAdapters.map(assertAdapter)];
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, "manifest.json"), `${JSON.stringify(buildManifest(adapters, { test: values.test !== undefined }), null, 2)}\n`);
-copyFileSync(join(ROOT, "static", "offscreen.html"), join(out, "offscreen.html"));
+for (const page of ["offscreen.html", "popup.html"]) copyFileSync(join(ROOT, "static", page), join(out, page));
 
 const common: esbuild.BuildOptions = {
   bundle: true,
@@ -46,6 +46,7 @@ const builds: esbuild.BuildOptions[] = [
     entryPoints: {
       sw: join(ROOT, "src/sw.ts"),
       offscreen: join(ROOT, "src/offscreen.ts"),
+      popup: join(ROOT, "src/popup.ts"),
       "engine-worker": join(ROOT, "src/engine-worker.ts"),
     },
     format: "esm",

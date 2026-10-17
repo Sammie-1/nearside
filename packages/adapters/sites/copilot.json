@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "site": "copilot.microsoft.com",
-  "version": 1,
-  "hosts": ["copilot.microsoft.com"],
+  "version": 2,
+  "hosts": ["copilot.com", "copilot.microsoft.com"],
   "verified": null,
   "input": { "selector": "textarea#userInput, textarea[data-testid='composer-input']", "insert": "setRangeText" },
   "conversationId": { "from": "url-path", "pattern": "^/chats/([A-Za-z0-9_-]{6,})" },

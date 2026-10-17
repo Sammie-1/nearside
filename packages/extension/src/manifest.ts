@@ -34,6 +34,7 @@ export function buildManifest(adapters: readonly SiteAdapter[], options: Manifes
     permissions: ["offscreen", "storage", "alarms"],
     host_permissions: hosts,
     background: { service_worker: "sw.js", type: "module" },
+    action: { default_popup: "popup.html", default_title: "Nearside" },
     content_scripts: [{ matches: hosts, js: ["content.js"], run_at: "document_start", all_frames: false }],
     // Cross-origin isolation for the offscreen document's WASM threads (M0 spike).
     cross_origin_embedder_policy: { value: "require-corp" },

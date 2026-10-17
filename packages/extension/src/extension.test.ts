@@ -13,6 +13,7 @@ describe("manifest (NFR-8, NFR-9)", () => {
     expect(m.host_permissions).toEqual([
       "https://chatgpt.com/*",
       "https://claude.ai/*",
+      "https://copilot.com/*",
       "https://copilot.microsoft.com/*",
       "https://gemini.google.com/*",
       "https://perplexity.ai/*",

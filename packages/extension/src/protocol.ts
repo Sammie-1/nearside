@@ -24,7 +24,12 @@ export interface WireSpan {
 
 export type ContentRequest =
   | { readonly kind: "warm" }
-  | { readonly kind: "scan"; readonly text: string; readonly extra?: readonly WireSpan[] };
+  | { readonly kind: "scan"; readonly text: string; readonly extra?: readonly WireSpan[] }
+  /** Originals of the sender tab's own conversation, for restore (FR-RH-3/4). */
+  | { readonly kind: "originals" };
+
+/** Placeholder → original pairs. Only ever sent to the content script of the same scope. */
+export type OriginalsResponse = { readonly ok: true; readonly entries: readonly (readonly [string, string])[] } | { readonly ok: false };
 
 export interface WireFinding {
   readonly start: number;
@@ -61,6 +66,7 @@ export function parseContentRequest(x: unknown): ContentRequest | undefined {
   if (typeof x !== "object" || x === null) return undefined;
   const m = x as Record<string, unknown>;
   if (m.kind === "warm") return { kind: "warm" };
+  if (m.kind === "originals") return { kind: "originals" };
   if (m.kind === "scan" && typeof m.text === "string" && m.text.length <= MAX_PASTE_CHARS) {
     if (m.extra === undefined) return { kind: "scan", text: m.text };
     const extra = parseSpans(m.extra, m.text.length);
@@ -91,11 +97,14 @@ export type EngineRequest =
   | { readonly kind: "rekey"; readonly from: string; readonly to: string }
   | { readonly kind: "wipe"; readonly scope?: string }
   | { readonly kind: "purge" }
-  | { readonly kind: "ping" };
+  | { readonly kind: "ping" }
+  | { readonly kind: "originals"; readonly scope: string }
+  | { readonly kind: "config"; readonly ttlMs: number };
 
 export type EngineResponse =
   | { readonly ok: true; readonly kind: "scan"; readonly sanitized: string; readonly findings: readonly WireFinding[]; readonly engineMs: number }
   | { readonly ok: true; readonly kind: "done" }
+  | { readonly ok: true; readonly kind: "originals"; readonly entries: readonly (readonly [string, string])[] }
   | { readonly ok: false };
 
 /** Envelope on runtime messages meant for the offscreen document only. */
@@ -116,4 +125,13 @@ export interface WorkerRequest {
 export interface WorkerResponse {
   readonly id: number;
   readonly response: EngineResponse;
+}
+
+// ── popup → service worker ──────────────────────────────────────────────────────────────
+
+/** Accepted only from the extension's own popup page. */
+export type AdminRequest = { readonly kind: "wipe-all" };
+
+export function isAdminRequest(x: unknown): x is AdminRequest {
+  return typeof x === "object" && x !== null && (x as { kind?: unknown }).kind === "wipe-all";
 }
