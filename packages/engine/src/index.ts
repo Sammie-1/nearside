@@ -66,3 +66,13 @@ export {
   type VaultStore,
 } from "./vault.js";
 export { rehydrate, type Rehydration, type Segment, type SegmentKind } from "./rehydrate.js";
+export {
+  argmaxLabels,
+  decodeNer,
+  trimSpan,
+  wordStarts,
+  NER_LABELS,
+  NER_TYPES,
+  type NerSpan,
+  type NerType,
+} from "./ner.js";
