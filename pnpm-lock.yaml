@@ -103,6 +103,19 @@ importers:
         specifier: ^0.28.2
         version: 0.28.2
 
+  packages/webapp:
+    dependencies:
+      '@nearside/engine':
+        specifier: workspace:*
+        version: link:../engine
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.5
+        version: 26.6.5
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
+
 packages:
 
   '@cacheable/memory@2.2.0':

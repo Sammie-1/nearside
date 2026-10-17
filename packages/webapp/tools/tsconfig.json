@@ -1,0 +1,13 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    // Build tooling runs in Node; the web app sources (../src) have no Node typings.
+    "lib": ["ES2023"],
+    "types": ["node"],
+    "noEmit": true,
+    "paths": {
+      "@nearside/engine": ["../../engine/src/index.ts"]
+    }
+  },
+  "include": ["*.ts"]
+}
