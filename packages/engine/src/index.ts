@@ -19,11 +19,14 @@ export {
   assignPlaceholders,
   valuesToKey,
   USER_DETECTOR,
+  CONFIRMABLE_TYPES,
   EMPTY_SCOPE,
   plainValueKey,
   type RedactOptions,
   type RedactResult,
   type RedactionPlan,
+  type ExtraSpan,
+  type ConfirmableType,
   type Edit,
   type ScopeState,
   type ValueKeyFn,
@@ -76,3 +79,12 @@ export {
   type NerSpan,
   type NerType,
 } from "./ner.js";
+export {
+  runModelPass,
+  MODEL_DETECTOR,
+  MODEL_WINDOW,
+  MIN_MODEL_CHARS,
+  type ModelRunner,
+  type ModelSuggestion,
+  type ModelPassResult,
+} from "./model-pass.js";

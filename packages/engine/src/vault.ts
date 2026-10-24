@@ -17,9 +17,9 @@
 
 import { base64UrlDecode, base64UrlEncode } from "./base64url.js";
 import { assignPlaceholders, planRedaction, valuesToKey } from "./redact.js";
-import type { RedactResult, ScopeState } from "./redact.js";
+import type { ExtraSpan, RedactResult, ScopeState } from "./redact.js";
 import type { CompiledRule } from "./rule-engine.js";
-import type { EntityType, Span } from "./types.js";
+import type { EntityType } from "./types.js";
 import { utf8Decode, utf8Encode } from "./utf8.js";
 
 type Bytes = Uint8Array<ArrayBuffer>;
@@ -214,7 +214,7 @@ export class Vault {
    * placeholders continue across pastes in the scope. Returns findings and sanitized text;
    * the returned scope state holds hashes only. `extra`: spans the user marked (FR-UI-3).
    */
-  redact(scope: string, text: string, rules: readonly CompiledRule[], extra: readonly Span[] = []): Promise<RedactResult> {
+  redact(scope: string, text: string, rules: readonly CompiledRule[], extra: readonly ExtraSpan[] = []): Promise<RedactResult> {
     return this.withLock(scope, async () => {
       const now = this.now();
       const record: ScopeRecord = (await this.live(scope)) ?? {
