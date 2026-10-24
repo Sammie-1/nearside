@@ -21,14 +21,14 @@ import type { InsertMethod } from "@nearside/adapters";
 import { ADAPTERS } from "../adapters.js";
 import { DEFAULT_SETTINGS, isActiveOn, parseSettings } from "../settings.js";
 import type { Settings } from "../settings.js";
-import type { ContentRequest, OriginalsResponse, ScanResponse, WireSpan } from "../protocol.js";
+import type { ContentRequest, OriginalsResponse, ScanResponse, SuggestResponse, WireSpan } from "../protocol.js";
 import { fallbackRedact } from "./fallback.js";
 import { insertText, ownEvents } from "./insert.js";
 import { beginInsert, replaceInserted } from "./replace.js";
 import type { Inserted } from "./replace.js";
 import { installRestore } from "./restore.js";
-import { applyDecisions, needsReview } from "./review.js";
-import { installKeyGuard, openReview, redactedToast, showNotice } from "./ui.js";
+import { applyDecisions, needsReview, summarize } from "./review.js";
+import { installKeyGuard, openReview, redactedToast, showNotice, showToast } from "./ui.js";
 import type { ReviewState } from "./ui.js";
 
 const DEADLINE_MS = 300;
@@ -163,6 +163,7 @@ async function handle(target: HTMLElement, text: string, method: InsertMethod): 
     return;
   }
   offerUndoAndReview(ins, text, state);
+  void offerSuggestions(ins, text);
 }
 
 function offerUndoAndReview(ins: Inserted, original: string, initial: ReviewState): void {
@@ -189,6 +190,66 @@ function offerUndoAndReview(ins: Inserted, original: string, initial: ReviewStat
     });
   }
   redactedToast(state.findings, actions);
+}
+
+/** The background model pass may take this long; it never delays the insert. */
+const SUGGEST_DEADLINE_MS = 5000;
+
+function requestSuggestions(text: string): Promise<SuggestResponse> {
+  return new Promise((resolve) => {
+    const timer = window.setTimeout(() => {
+      resolve({ ok: false });
+    }, SUGGEST_DEADLINE_MS);
+    send({ kind: "suggest", text }).then(
+      (r) => {
+        window.clearTimeout(timer);
+        const ok = typeof r === "object" && r !== null && (r as { ok?: unknown }).ok === true;
+        resolve(ok ? (r as SuggestResponse) : { ok: false });
+      },
+      () => {
+        window.clearTimeout(timer);
+        resolve({ ok: false });
+      },
+    );
+  });
+}
+
+/**
+ * Rules-first insertion is done; now the gated model pass may find names and addresses the
+ * rules cannot see. Model v1 is not accurate enough to redact on its own
+ * (docs/model/ner-v1.md), so its findings are offered, never applied: the user reviews them
+ * (pre-selected, each one can be kept as is) before the prompt changes.
+ */
+async function offerSuggestions(ins: Inserted, original: string): Promise<void> {
+  if (!settings.suggest) return;
+  const r = await requestSuggestions(original);
+  if (!r.ok || r.suggestions.length === 0) return;
+  const extra: WireSpan[] = r.suggestions.map((s) => ({ start: s.start, end: s.end, type: s.type }));
+  const what = summarize(r.suggestions.map((s) => ({ ...s, severity: "high", action: "redact" })));
+  showToast(`Nearside's on-device model thinks ${what} may also be personal.`, "info", [
+    {
+      label: "Review",
+      run: () => {
+        void (async () => {
+          const state = await rescanner(original)(extra);
+          if (!state) {
+            showNotice("Nearside could not prepare those suggestions.", "error");
+            return;
+          }
+          const o = await openReview({
+            original,
+            initial: state,
+            title: "Suggested redactions",
+            acceptLabel: "Update",
+            rescan: (more) => rescanner(original)([...extra, ...more]),
+          });
+          if (!o.accepted) return;
+          const next = applyDecisions(original, o.state.sanitized, o.state.findings, o.unredacted);
+          if (!replaceInserted(ins, next)) showNotice("The prompt changed since the paste, so it was left as is.", "warn");
+        })();
+      },
+    },
+  ]);
 }
 
 function failClosed(target: HTMLElement, text: string, method: InsertMethod, reason: string): void {

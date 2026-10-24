@@ -7,7 +7,8 @@
 // service worker validates their shape and derives the scope from the browser-verified
 // sender URL, never from the message.
 
-import type { Action, EntityType, Severity } from "@nearside/engine";
+import { CONFIRMABLE_TYPES } from "@nearside/engine";
+import type { Action, ConfirmableType, EntityType, NerType, Severity } from "@nearside/engine";
 
 /** Hard cap on one paste (NFR-2 discusses > 256 KB; beyond this the paste is refused). */
 export const MAX_PASTE_CHARS = 4 * 1024 * 1024;
@@ -20,13 +21,27 @@ export const MAX_EXTRA_SPANS = 1000;
 export interface WireSpan {
   readonly start: number;
   readonly end: number;
+  /** SECRET (user-marked, default) or an accepted model suggestion's type. */
+  readonly type?: ConfirmableType;
 }
 
 export type ContentRequest =
   | { readonly kind: "warm" }
   | { readonly kind: "scan"; readonly text: string; readonly extra?: readonly WireSpan[] }
   /** Originals of the sender tab's own conversation, for restore (FR-RH-3/4). */
-  | { readonly kind: "originals" };
+  | { readonly kind: "originals" }
+  /** Gated model pass after insertion: suggestions only, nothing is redacted (FR-DET-2). */
+  | { readonly kind: "suggest"; readonly text: string };
+
+export interface WireSuggestion {
+  readonly start: number;
+  readonly end: number;
+  readonly type: NerType;
+}
+
+export type SuggestResponse =
+  | { readonly ok: true; readonly available: boolean; readonly suggestions: readonly WireSuggestion[]; readonly modelMs: number }
+  | { readonly ok: false };
 
 /** Placeholder → original pairs. Only ever sent to the content script of the same scope. */
 export type OriginalsResponse = { readonly ok: true; readonly entries: readonly (readonly [string, string])[] } | { readonly ok: false };
@@ -67,6 +82,9 @@ export function parseContentRequest(x: unknown): ContentRequest | undefined {
   const m = x as Record<string, unknown>;
   if (m.kind === "warm") return { kind: "warm" };
   if (m.kind === "originals") return { kind: "originals" };
+  if (m.kind === "suggest" && typeof m.text === "string" && m.text.length <= MAX_PASTE_CHARS) {
+    return { kind: "suggest", text: m.text };
+  }
   if (m.kind === "scan" && typeof m.text === "string" && m.text.length <= MAX_PASTE_CHARS) {
     if (m.extra === undefined) return { kind: "scan", text: m.text };
     const extra = parseSpans(m.extra, m.text.length);
@@ -85,7 +103,14 @@ function parseSpans(x: unknown, length: number): WireSpan[] | undefined {
     const a = start as number;
     const b = end as number;
     if (a < 0 || b > length || b <= a) return undefined;
-    out.push({ start: a, end: b });
+    const type = (s as Record<string, unknown>).type;
+    if (type === undefined) {
+      out.push({ start: a, end: b });
+    } else if ((CONFIRMABLE_TYPES as readonly unknown[]).includes(type)) {
+      out.push({ start: a, end: b, type: type as ConfirmableType });
+    } else {
+      return undefined;
+    }
   }
   return out;
 }
@@ -99,12 +124,20 @@ export type EngineRequest =
   | { readonly kind: "purge" }
   | { readonly kind: "ping" }
   | { readonly kind: "originals"; readonly scope: string }
-  | { readonly kind: "config"; readonly ttlMs: number };
+  | { readonly kind: "config"; readonly ttlMs: number }
+  | { readonly kind: "suggest"; readonly text: string };
 
 export type EngineResponse =
   | { readonly ok: true; readonly kind: "scan"; readonly sanitized: string; readonly findings: readonly WireFinding[]; readonly engineMs: number }
   | { readonly ok: true; readonly kind: "done" }
   | { readonly ok: true; readonly kind: "originals"; readonly entries: readonly (readonly [string, string])[] }
+  | {
+      readonly ok: true;
+      readonly kind: "suggest";
+      readonly available: boolean;
+      readonly suggestions: readonly WireSuggestion[];
+      readonly modelMs: number;
+    }
   | { readonly ok: false };
 
 /** Envelope on runtime messages meant for the offscreen document only. */

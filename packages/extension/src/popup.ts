@@ -18,6 +18,7 @@ const siteOn = $("site-on", HTMLInputElement);
 const review = $("review", HTMLSelectElement);
 const failMode = $("failMode", HTMLSelectElement);
 const allowBypass = $("allowBypass", HTMLInputElement);
+const suggest = $("suggest", HTMLInputElement);
 const ttl = $("ttl", HTMLSelectElement);
 const wipe = $("wipe", HTMLButtonElement);
 const status = $("status", HTMLSpanElement);
@@ -39,6 +40,7 @@ function render(): void {
   review.value = settings.review;
   failMode.value = settings.failMode;
   allowBypass.checked = settings.allowBypass;
+  suggest.checked = settings.suggest;
   ttl.value = String(settings.vaultTtlHours);
   if (site !== undefined) siteOn.checked = !settings.disabledSites.includes(site);
   siteOn.disabled = !settings.enabled;
@@ -86,6 +88,9 @@ async function init(): Promise<void> {
   });
   allowBypass.addEventListener("change", () => {
     void save({ allowBypass: allowBypass.checked });
+  });
+  suggest.addEventListener("change", () => {
+    void save({ suggest: suggest.checked });
   });
   ttl.addEventListener("change", () => {
     void save({ vaultTtlHours: Number(ttl.value) });
