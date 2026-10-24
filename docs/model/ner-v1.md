@@ -1,6 +1,7 @@
 # NER model v1 (M1): PERSON and ADDRESS
 
-**Status (2026-10-17):** trained and evaluated; not yet wired into the extension.
+**Status (2026-10-24):** trained, evaluated, and running in the extension as background
+suggestions (see "In the extension" below).
 **Verdict:** good enough for the role the PRD gave the model after Gate 1, which is gated,
 background *suggestions* that the user confirms. Not good enough to redact on its own. A
 launch-quality model needs realistic labelled data (PRD realistic-test split, counsel review).
@@ -69,10 +70,27 @@ tuned on): **precision 0.57, recall 0.73** (8 TP, 6 FP, 3 FN).
 The gap between the two tables is the main finding: synthetic templates teach the mechanics
 but not real-world language.
 
+## In the extension
+
+- **Separate worker.** The offscreen document runs two workers: `engine-worker` (rules +
+  vault, the paste path) and `model-worker` (ONNX Runtime Web + this model). With one worker,
+  loading the model (14 MB WASM compile + session) delayed pastes past the 300 ms deadline
+  in e2e, so they fell back to rules-only markers. Separate threads remove that coupling.
+- **Packaging.** `tools/build.ts` bundles the WASM-only ORT files and, when present, the
+  model plus `model.json` (labels + SHA-256). The worker checks both hashes and the label
+  order before loading. Any failure makes the model unavailable, so the extension stays
+  rules-only (`--require-model` makes release builds fail instead). About 19 MB unpacked.
+- **Flow.** Rules-first insert as before. Then the content script asks for suggestions
+  (5 s budget, never blocks). If the model finds names or addresses, a toast offers
+  **Review**, which opens the review panel with them pre-selected (each can be kept as is).
+  Accepting redacts them as `<PERSON_n>` / `<ADDRESS_n>` through the vault and replaces
+  the inserted text, refusing if the prompt changed. Popup setting "Suggest names and
+  addresses" (default on).
+
 ## Next
 
-1. Wire v1 into the extension's background gated pass (ONNX Runtime Web in the offscreen
-   worker, findings shown as suggestions in the toast and review panel, detector `model:ner-v1`).
+1. Measure the gated pass inside the extension on the gate laptops against the restated
+   Gate 1 budget (p95 < 150 ms for 8 KB); unload the model after 10 min idle (NFR-4).
 2. Realistic data: the PRD's hand-labelled realistic-test split and mined GitHub / Stack
    Overflow text after counsel review (PRD open questions 9 and 10). That is what moves the
    held-out numbers.
