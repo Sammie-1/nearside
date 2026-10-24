@@ -42,7 +42,7 @@ export interface RedactOptions {
   readonly scope?: ScopeState;
   readonly keyOf?: ValueKeyFn;
   /** Spans the user marked for redaction (FR-UI-3). */
-  readonly extra?: readonly Span[];
+  readonly extra?: readonly ExtraSpan[];
 }
 
 export interface RedactResult {
@@ -82,11 +82,20 @@ export interface RedactionPlan {
 /** A span the user marked for redaction in the review panel (FR-UI-3). */
 export const USER_DETECTOR = "user";
 
+/** Types a user-confirmed span may carry: their own marking (SECRET) or an accepted model suggestion. */
+export const CONFIRMABLE_TYPES = ["SECRET", "PERSON", "ADDRESS"] as const;
+export type ConfirmableType = (typeof CONFIRMABLE_TYPES)[number];
+
+export interface ExtraSpan extends Span {
+  /** Defaults to SECRET. */
+  readonly type?: ConfirmableType;
+}
+
 export function planRedaction(
   text: string,
   rules: readonly CompiledRule[],
   scope: ScopeState = EMPTY_SCOPE,
-  extra: readonly Span[] = [],
+  extra: readonly ExtraSpan[] = [],
 ): RedactionPlan {
   const counters: Record<string, number> = { ...scope.counters };
   const live = new Set(scope.byKey.values());
@@ -107,10 +116,11 @@ export function planRedaction(
     counters[type] = Math.max(counters[type] ?? 0, n);
   }
 
-  // User-marked spans are High "SECRET" findings; they win overlaps by length like any other.
+  // User-confirmed spans are High findings (SECRET unless an accepted suggestion says
+  // PERSON / ADDRESS); they win overlaps by length like any other.
   const manual: Finding[] = extra
     .filter((x) => x.start >= 0 && x.end <= text.length && x.end > x.start)
-    .map((x) => ({ start: x.start, end: x.end, type: "SECRET", severity: "high", detector: USER_DETECTOR, confidence: 1 }));
+    .map((x) => ({ start: x.start, end: x.end, type: x.type ?? "SECRET", severity: "high", detector: USER_DETECTOR, confidence: 1 }));
   const candidates = [...runRules(text, rules), ...manual].filter((f) => !literals.some((l) => overlaps(l, f)));
   const resolved = resolveOverlaps(candidates);
   const findings = resolveOverlaps([...resolved, ...propagate(text, resolved, literals)]);

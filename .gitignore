@@ -16,6 +16,7 @@ bench/pastebench/data/
 # Python (packages/model)
 .venv/
 packages/model/artifacts/
+packages/model/data/
 __pycache__/
 *.pyc
 

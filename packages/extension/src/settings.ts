@@ -13,6 +13,8 @@ export interface Settings {
   readonly review: ReviewMode;
   readonly failMode: FailMode;
   readonly allowBypass: boolean;
+  /** Background model pass that suggests names and addresses after a paste (FR-DET-2). */
+  readonly suggest: boolean;
   /** Vault TTL (PRD: default 24 h, max 30 days). */
   readonly vaultTtlHours: number;
 }
@@ -23,6 +25,7 @@ export const DEFAULT_SETTINGS: Settings = {
   review: "critical",
   failMode: "rules-only",
   allowBypass: true,
+  suggest: true,
   vaultTtlHours: 24,
 };
 
@@ -37,6 +40,7 @@ export function parseSettings(x: unknown): Settings {
     review: s.review === "always" || s.review === "off" ? s.review : "critical",
     failMode: s.failMode === "block" ? "block" : "rules-only",
     allowBypass: s.allowBypass !== false,
+    suggest: s.suggest !== false,
     vaultTtlHours: Math.min(720, Math.max(1, Math.round(ttl))),
   };
 }

@@ -208,3 +208,12 @@ describe("redact placements and user spans (FR-UI-3)", () => {
     expect(r.sanitized).toBe(`keep <${E}EMAIL_1> as is`);
   });
 });
+
+describe("typed user-confirmed spans (accepted model suggestions)", () => {
+  it("redacts an accepted PERSON suggestion as <PERSON_n>", () => {
+    const text = "ask Ann Lee about it";
+    const r = redact(text, { rules: [AWS], extra: [{ start: 4, end: 11, type: "PERSON" }] });
+    expect(r.sanitized).toBe("ask <PERSON_1> about it");
+    expect(r.findings[0]).toMatchObject({ type: "PERSON", severity: "high", detector: "user" });
+  });
+});

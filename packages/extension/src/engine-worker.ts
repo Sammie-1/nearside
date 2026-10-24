@@ -1,6 +1,6 @@
 // Engine worker, inside the offscreen document (PRD § Component responsibilities): rules
-// (FR-DET-1), vault (FR-RH-2) and, from M1's model work, the gated model pass. Off every
-// page's main thread (NFR-6). Nothing here logs; errors carry no text (NFR-10).
+// (FR-DET-1) and vault (FR-RH-2), the paste path. The model runs in model-worker.ts so it
+// can never delay a paste. Off every page's main thread (NFR-6). Nothing here logs; errors carry no text (NFR-10).
 
 import { BUILTIN_RULES, compileRules, redact, Vault } from "@nearside/engine";
 import type { VaultCrypto } from "@nearside/engine";
@@ -65,6 +65,8 @@ async function handle(req: EngineRequest): Promise<EngineResponse> {
       v.setTtl(req.ttlMs);
       await v.purgeExpired();
       return { ok: true, kind: "done" };
+    case "suggest":
+      return { ok: false }; // handled by model-worker.ts
     case "originals":
       return { ok: true, kind: "originals", entries: [...(await v.originals(req.scope))] };
   }

@@ -85,3 +85,23 @@ describe("parseContentRequest", () => {
     },
   );
 });
+
+describe("parseContentRequest: suggestions (FR-DET-2)", () => {
+  it("accepts suggest requests and typed confirmed spans", () => {
+    expect(parseContentRequest({ kind: "suggest", text: "hi" })).toEqual({ kind: "suggest", text: "hi" });
+    expect(parseContentRequest({ kind: "scan", text: "ask Ann", extra: [{ start: 4, end: 7, type: "PERSON" }] })).toEqual({
+      kind: "scan",
+      text: "ask Ann",
+      extra: [{ start: 4, end: 7, type: "PERSON" }],
+    });
+  });
+
+  it.each([
+    { kind: "scan", text: "ask Ann", extra: [{ start: 4, end: 7, type: "API_KEY" }] },
+    { kind: "scan", text: "ask Ann", extra: [{ start: 4, end: 7, type: 3 }] },
+    { kind: "suggest" },
+    { kind: "suggest", text: "a".repeat(MAX_PASTE_CHARS + 1) },
+  ])("rejects %j", (input) => {
+    expect(parseContentRequest(input)).toBeUndefined();
+  });
+});

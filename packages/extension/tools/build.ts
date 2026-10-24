@@ -2,9 +2,13 @@
 //   pnpm --filter @nearside/extension build            release layout
 //   pnpm --filter @nearside/extension dev              watch mode
 //   tsx tools/build.ts --test=<adapters.json> --out=<dir>    harness build with loopback adapters
+//   --require-model    fail if the trained NER model is missing (release builds)
+// The NER model (packages/model/artifacts/ner-v1, git-ignored) is bundled when present;
+// without it the extension runs rules-only and offers no model suggestions.
 // Everything the extension runs is bundled here: no remote code (NFR-8).
 
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -15,7 +19,12 @@ import { buildManifest } from "../src/manifest.js";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const { values } = parseArgs({
   args: process.argv.slice(2).filter((a) => a !== "--"),
-  options: { watch: { type: "boolean" }, test: { type: "string" }, out: { type: "string" } },
+  options: {
+    watch: { type: "boolean" },
+    test: { type: "string" },
+    out: { type: "string" },
+    "require-model": { type: "boolean" },
+  },
 });
 
 const out = resolve(values.out ?? join(ROOT, "dist"));
@@ -26,6 +35,37 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, "manifest.json"), `${JSON.stringify(buildManifest(adapters, { test: values.test !== undefined }), null, 2)}\n`);
 for (const page of ["offscreen.html", "popup.html"]) copyFileSync(join(ROOT, "static", page), join(out, page));
+
+// ONNX Runtime Web, WASM-only build (M0 spike: WASM threads beat WebGPU on integrated GPUs).
+// Loaded by the engine worker from the package at runtime; never from a CDN (NFR-8).
+const ORT = join(ROOT, "node_modules", "onnxruntime-web", "dist");
+mkdirSync(join(out, "ort"), { recursive: true });
+for (const f of ["ort.wasm.min.mjs", "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm"]) {
+  copyFileSync(join(ORT, f), join(out, "ort", f));
+}
+
+// NER model v1 (docs/model/ner-v1.md). model.json carries the hash the worker checks before
+// loading (PRD: model weights are verified by hash; a mismatch disables the model).
+const MODEL_SRC = join(ROOT, "..", "model", "artifacts", "ner-v1");
+const modelFiles = ["model.int8.onnx", "vocab.txt", "manifest.json"];
+if (modelFiles.every((f) => existsSync(join(MODEL_SRC, f)))) {
+  const dir = join(out, "models", "ner-v1");
+  mkdirSync(dir, { recursive: true });
+  for (const f of ["model.int8.onnx", "vocab.txt"]) copyFileSync(join(MODEL_SRC, f), join(dir, f));
+  const trained = JSON.parse(readFileSync(join(MODEL_SRC, "manifest.json"), "utf8")) as { model: string; labels: string[] };
+  const sha256 = (f: string): string => createHash("sha256").update(readFileSync(join(dir, f))).digest("hex");
+  const meta = {
+    model: trained.model,
+    labels: trained.labels,
+    files: { "model.int8.onnx": sha256("model.int8.onnx"), "vocab.txt": sha256("vocab.txt") },
+  };
+  writeFileSync(join(dir, "model.json"), `${JSON.stringify(meta, null, 2)}\n`);
+  console.log(`model → ${dir}`);
+} else if (values["require-model"]) {
+  throw new Error(`NER model missing at ${MODEL_SRC}: train it (packages/model/train_ner.py) or drop --require-model`);
+} else {
+  console.warn("NER model not found: building without model suggestions (rules only)");
+}
 
 const common: esbuild.BuildOptions = {
   bundle: true,
@@ -48,6 +88,7 @@ const builds: esbuild.BuildOptions[] = [
       offscreen: join(ROOT, "src/offscreen.ts"),
       popup: join(ROOT, "src/popup.ts"),
       "engine-worker": join(ROOT, "src/engine-worker.ts"),
+      "model-worker": join(ROOT, "src/model-worker.ts"),
     },
     format: "esm",
   },

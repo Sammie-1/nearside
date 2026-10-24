@@ -250,7 +250,7 @@ Requirements are numbered for traceability into tickets and tests; P0 blocks MVP
 |---|---|---|
 | FR-WEB-1 | Static PWA that works offline after first load; all detection client-side; no backend for content. | P0 |
 | FR-WEB-2 | Two-pane scrubber: paste on the left, sanitized output on the right with highlights and a copy button. | P0 |
-| FR-WEB-3 | "Restore" pane: paste an AI answer, get originals back using the current session's mapping. | P0 |
+| FR-WEB-3 | "Restore" pane: paste an AI answer, get originals back using the current session's mapping. *M1 implementation: the session is the browser tab, held in worker memory only and forgotten when the tab closes; mappings are committed when the user copies the sanitized text, so live preview never consumes placeholder numbers. Built with esbuild (already in the repo) rather than Vite; the page CSP sets connect-src 'none'.* | P0 |
 | FR-WEB-4 | Settings, rules and allowlist management shared with the extension when installed (via extension messaging). | P1 |
 | FR-WEB-5 | Public benchmark page showing live in-browser latency on the visitor's own machine. | P1 |
 | FR-WEB-6 | Vault viewer: list active mappings, wipe per conversation or all. | P1 |
@@ -404,6 +404,8 @@ Rules do most of the work cheaply; the model handles what rules cannot see (name
 > 4. **Gate 1 restated** (see Milestones): budgets apply to the paste-to-insert path and to the gated model pass separately.
 >
 > **RQ6 result 2026-10-14 ([spike doc](spikes/m0-runtime.md#rq6-follow-up-gate-the-model-2026-10-14)).** The per-line gate plus `<TYPE>` masking of rule findings keeps 16% of model tokens on dense 8 KB PasteBench pastes (7–11% on mixed/clean) and reaches every PERSON and ADDRESS gold span (synthetic, tuned-on data: an upper bound). Gated lines are packed whole into 256-token windows without overlap; FR-DET-2's 512/64 chunking remains for lines longer than a window. On the M0 dev machine BERT-tiny INT8 (WASM threads) runs the gated 8 KB pass in 30–55 ms p95; BERT-mini needs 96–231 ms. Consequences: **gated-model budget p95 < 150 ms for 8 KB on the gate laptops**; model v1 targets BERT-tiny size (≈ 4 M parameters) unless M1 shows a larger model fits.
+>
+> **Model v1 2026-10-17 ([docs/model/ner-v1.md](model/ner-v1.md)).** BERT-tiny INT8 (4.5 MB), PERSON + ADDRESS, trained on gated, masked PasteBench text with disjoint name pools and a free-prose bank. PasteBench test (unseen names, same templates): PERSON strict F1 0.96, ADDRESS 1.00, no hard-negative false positives outside unlabelled git-log authors. Hand-written held-out prose: precision 0.57, recall 0.73. Consequence: model findings stay suggestions (user-confirmed), never automatic redaction, until realistic labelled data (realistic-test split) lifts the held-out numbers. *2026-10-24: shipped in the extension that way. The model runs in its own offscreen worker, separate from the rules/vault worker, because sharing one worker delayed pastes past the deadline while the model loaded.*
 5. **Fusion and policy (≤ 2 ms).** Merge spans, apply thresholds, allowlists and severity actions.
 6. **Replace (≤ 1 ms).** Build sanitized text and vault entries.
 

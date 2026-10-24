@@ -92,10 +92,26 @@ importers:
       '@nearside/engine':
         specifier: workspace:*
         version: link:../engine
+      onnxruntime-web:
+        specifier: ^1.30.0
+        version: 1.30.0
     devDependencies:
       '@types/chrome':
         specifier: ^0.3.5
         version: 0.3.5
+      '@types/node':
+        specifier: ^26.6.5
+        version: 26.6.5
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
+
+  packages/webapp:
+    dependencies:
+      '@nearside/engine':
+        specifier: workspace:*
+        version: link:../engine
+    devDependencies:
       '@types/node':
         specifier: ^26.6.5
         version: 26.6.5

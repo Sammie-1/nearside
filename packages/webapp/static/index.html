@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- FR-WEB-1 / NFR-7: no network from this page at all (connect-src 'none'); only our own files load. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Nearside Scrubber</title>
+    <meta name="description" content="Remove secrets and personal data from text before you paste it into an AI chat. Runs entirely in your browser." />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Nearside <span>Scrubber</span></h1>
+      <p class="tagline">Runs entirely in this tab. Nothing you paste leaves your browser, and it is forgotten when you close the tab.</p>
+    </header>
+    <nav role="tablist" aria-label="Mode">
+      <button role="tab" id="tab-scrub" aria-controls="panel-scrub" aria-selected="true">1. Scrub</button>
+      <button role="tab" id="tab-restore" aria-controls="panel-restore" aria-selected="false" tabindex="-1">2. Restore</button>
+    </nav>
+
+    <main>
+      <section id="panel-scrub" role="tabpanel" aria-labelledby="tab-scrub" class="panes">
+        <div class="pane">
+          <label for="input">Paste text with secrets</label>
+          <textarea id="input" spellcheck="false" placeholder="Logs, configs, code, emails…"></textarea>
+        </div>
+        <div class="pane">
+          <div class="pane-head">
+            <span id="output-label">Safe to paste</span>
+            <span id="summary" class="muted" role="status"></span>
+            <button type="button" id="copy-sanitized" class="primary" disabled>Copy</button>
+          </div>
+          <pre id="output" class="out" aria-labelledby="output-label" tabindex="0"></pre>
+        </div>
+      </section>
+
+      <section id="panel-restore" role="tabpanel" aria-labelledby="tab-restore" class="panes" hidden>
+        <div class="pane">
+          <label for="answer">Paste the AI's answer</label>
+          <textarea id="answer" spellcheck="false" placeholder="Answers that mention &lt;API_KEY_1&gt; and friends…"></textarea>
+        </div>
+        <div class="pane">
+          <div class="pane-head">
+            <span id="restored-label">With your values</span>
+            <span id="restore-summary" class="muted" role="status"></span>
+            <button type="button" id="copy-restored" class="primary" disabled>Copy</button>
+          </div>
+          <pre id="restored" class="out" aria-labelledby="restored-label" tabindex="0"></pre>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span id="session" class="muted">No values remembered yet.</span>
+      <button type="button" id="clear">Forget everything</button>
+    </footer>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>

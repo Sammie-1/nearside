@@ -5,7 +5,15 @@ import { adapterFor, conversationId, isTabScope, scopeFor } from "@nearside/adap
 import { ADAPTERS } from "./adapters.js";
 import { isAdminRequest, parseContentRequest } from "./protocol.js";
 import { addToStats, localDay, parseSettings } from "./settings.js";
-import type { EngineRequest, EngineResponse, OffscreenEnvelope, OriginalsResponse, ScanResponse, WarmResponse } from "./protocol.js";
+import type {
+  EngineRequest,
+  EngineResponse,
+  OffscreenEnvelope,
+  OriginalsResponse,
+  ScanResponse,
+  SuggestResponse,
+  WarmResponse,
+} from "./protocol.js";
 
 const OFFSCREEN_URL = "offscreen.html";
 const PURGE_ALARM = "vault-purge";
@@ -88,7 +96,7 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 
 // ── Content-script requests ─────────────────────────────────────────────────────────────
 
-type ContentResponse = ScanResponse | WarmResponse | OriginalsResponse;
+type ContentResponse = ScanResponse | WarmResponse | OriginalsResponse | SuggestResponse;
 
 async function onContent(message: unknown, sender: chrome.runtime.MessageSender): Promise<ContentResponse> {
   const req = parseContentRequest(message);
@@ -100,6 +108,14 @@ async function onContent(message: unknown, sender: chrome.runtime.MessageSender)
     // Resolves once the worker has compiled the rules and opened the vault.
     const r = await engine({ kind: "ping" });
     return { ready: r.ok };
+  }
+  if (req.kind === "suggest") {
+    // No vault access: the model only proposes spans; accepting them goes through "scan".
+    if (adapterFor(sender.url, ADAPTERS) === undefined) return { ok: false };
+    const r = await engine({ kind: "suggest", text: req.text });
+    return r.ok && r.kind === "suggest"
+      ? { ok: true, available: r.available, suggestions: r.suggestions, modelMs: r.modelMs }
+      : { ok: false };
   }
   const scope = await scopeForTab(sender.tab.id, sender.url);
   if (scope === undefined) return { ok: false, reason: "unsupported-site" };

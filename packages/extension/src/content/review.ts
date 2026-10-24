@@ -37,6 +37,8 @@ const LABELS: Readonly<Record<string, readonly [string, string]>> = {
   CARD_NUMBER: ["card number", "card numbers"],
   PRIVATE_KEY: ["private key", "private keys"],
   SECRET: ["secret", "secrets"],
+  PERSON: ["name", "names"],
+  ADDRESS: ["address", "addresses"],
 };
 
 function label(type: string, n: number): string {

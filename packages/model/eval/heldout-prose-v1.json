@@ -1,0 +1,155 @@
+{
+ "note": "HELD-OUT. Hand-written out-of-template sentences for model v1 (2026-10-17). Never train on or tune against these; add new sets instead.",
+ "cases": [
+  {
+   "text": "Hey team, Rosalind Achebe from finance needs read access to the dashboard.",
+   "expected": [
+    {
+     "type": "PERSON",
+     "value": "Rosalind Achebe"
+    }
+   ]
+  },
+  {
+   "text": "Can someone ping Tomasz about the flaky test?",
+   "expected": [
+    {
+     "type": "PERSON",
+     "value": "Tomasz"
+    }
+   ]
+  },
+  {
+   "text": "The invoice went to 4120 Larkspur Way, Boise, ID 83702 instead of the warehouse.",
+   "expected": [
+    {
+     "type": "ADDRESS",
+     "value": "4120 Larkspur Way, Boise, ID 83702"
+    }
+   ]
+  },
+  {
+   "text": "// author: Henrietta Quarles, 2019",
+   "expected": [
+    {
+     "type": "PERSON",
+     "value": "Henrietta Quarles"
+    }
+   ]
+  },
+  {
+   "text": "Spoke with Mr. Abernathy; he wants a refund.",
+   "expected": [
+    {
+     "type": "PERSON",
+     "value": "Abernathy"
+    }
+   ]
+  },
+  {
+   "text": "Return label: 77 Fenwick Lane, Unit 3, Duluth, MN 55802",
+   "expected": [
+    {
+     "type": "ADDRESS",
+     "value": "77 Fenwick Lane, Unit 3, Duluth, MN 55802"
+    }
+   ]
+  },
+  {
+   "text": "Ifeoma and Bartholomew will pair on the migration.",
+   "expected": [
+    {
+     "type": "PERSON",
+     "value": "Ifeoma"
+    },
+    {
+     "type": "PERSON",
+     "value": "Bartholomew"
+    }
+   ]
+  },
+  {
+   "text": "Best regards,\nCornelius Vantongeren",
+   "expected": [
+    {
+     "type": "PERSON",
+     "value": "Cornelius Vantongeren"
+    }
+   ]
+  },
+  {
+   "text": "user_display_name = \"Svetlana Morozova\"",
+   "expected": [
+    {
+     "type": "PERSON",
+     "value": "Svetlana Morozova"
+    }
+   ]
+  },
+  {
+   "text": "My landlord at 9 Orchard Court, Albany, NY 12203 never replied.",
+   "expected": [
+    {
+     "type": "ADDRESS",
+     "value": "9 Orchard Court, Albany, NY 12203"
+    }
+   ]
+  },
+  {
+   "text": "We upgraded Postgres to 16 and Redis to 7.2 over the weekend.",
+   "expected": []
+  },
+  {
+   "text": "Amazon Web Services had an outage in Virginia on Tuesday.",
+   "expected": []
+  },
+  {
+   "text": "The Mississippi River flooded parts of Memphis.",
+   "expected": []
+  },
+  {
+   "text": "Microsoft Teams keeps crashing on macOS Sonoma.",
+   "expected": []
+  },
+  {
+   "text": "Run make test before opening the pull request.",
+   "expected": []
+  },
+  {
+   "text": "Sprint planning is every other Wednesday in the Atlas room.",
+   "expected": []
+  },
+  {
+   "text": "TypeError: Cannot read properties of null (reading 'Settings')",
+   "expected": []
+  },
+  {
+   "text": "Apache Kafka and Apache Flink both handle streaming.",
+   "expected": []
+  },
+  {
+   "text": "Version 3.4 adds support for Unicode identifiers.",
+   "expected": []
+  },
+  {
+   "text": "Go to Settings > Privacy > Location Services.",
+   "expected": []
+  },
+  {
+   "text": "The Harbor Freight store on Main closes at 8.",
+   "expected": []
+  },
+  {
+   "text": "We hosted the offsite at Lake Tahoe last June.",
+   "expected": []
+  },
+  {
+   "text": "Jupiter, Saturn and Neptune are gas giants.",
+   "expected": []
+  },
+  {
+   "text": "Christmas falls on a Friday this year.",
+   "expected": []
+  }
+ ]
+}

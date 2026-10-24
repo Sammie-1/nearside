@@ -3,7 +3,7 @@
 // insert, then the site's own send must carry placeholders only (FR-INT-1..3, FR-RH-2, NFR-7).
 // Edge, because Chrome stable ignores --load-extension under automation.
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import { join } from "node:path";
 import { chromium, expect, test } from "@playwright/test";
@@ -367,5 +367,39 @@ test.describe("popup and settings (FR-UI-4, FR-CFG-1, FR-RH-8)", () => {
     const cdp = await page.context().newCDPSession(page);
     const { nodes } = (await cdp.send("Accessibility.getFullAXTree")) as { nodes: { name?: { value?: string } }[] };
     expect(nodes.map((n) => n.name?.value ?? "").join("\n")).not.toContain(MAIL);
+  });
+});
+
+test.describe("model suggestions (FR-DET-2, docs/model/ner-v1.md)", () => {
+  // Needs the trained model bundled into the test build (packages/model/artifacts/ner-v1).
+  const hasModel = (): boolean => existsSync(join(BUILD, "models", "ner-v1", "model.json"));
+  // Invented person; the line is prose, so the gate sends it to the model.
+  const LINE = "Customer Ngozi Eze called about the late refund.";
+
+  test("a name the rules miss is suggested after insertion and redacted only when accepted", async () => {
+    test.skip(!hasModel(), "train the NER model first (packages/model/train_ner.py)");
+    const page = await context.newPage();
+    await page.goto(`${BASE_URL}/textarea.html?interceptor=off`);
+    await page.waitForFunction(() => window.__site !== undefined);
+    // Rules-first: inserted immediately, unchanged (no rule finding).
+    expect(await paste(page, LINE)).toBe(LINE);
+    await expect.poll(() => axButtons(page), { timeout: 15_000 }).toContain("Review");
+    await clickByRole(page, "button", "Review");
+    await expect.poll(() => axButtons(page)).toContain("person, will be redacted");
+    await page.keyboard.press("Enter");
+    await page.waitForFunction((l) => window.__site?.getText() !== l, LINE);
+    expect(await page.evaluate(() => window.__site?.getText())).toBe("Customer <PERSON_1> called about the late refund.");
+  });
+
+  test("turning suggestions off skips the model pass", async () => {
+    test.skip(!hasModel(), "train the NER model first (packages/model/train_ner.py)");
+    await setSettings({ review: "off", suggest: false });
+    const page = await context.newPage();
+    await page.goto(`${BASE_URL}/textarea.html?interceptor=off`);
+    await page.waitForFunction(() => window.__site !== undefined);
+    await page.waitForTimeout(300);
+    expect(await paste(page, LINE)).toBe(LINE);
+    await page.waitForTimeout(2000);
+    expect(await axButtons(page)).not.toContain("Review");
   });
 });
