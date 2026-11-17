@@ -43,7 +43,7 @@ export interface CronSpec {
   readonly timeZone?: string;
 }
 
-export type ParseResult = { readonly ok: true; readonly spec: CronSpec } | { readonly ok: false; readonly error: string };
+export type CronParseResult = { readonly ok: true; readonly spec: CronSpec } | { readonly ok: false; readonly error: string };
 
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 const DAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
@@ -155,7 +155,7 @@ export function detectDialect(expression: string): CronDialect {
   return n >= 6 ? "quartz" : "unix";
 }
 
-export function parseCron(expression: string, dialect: CronDialect = detectDialect(expression)): ParseResult {
+export function parseCron(expression: string, dialect: CronDialect = detectDialect(expression)): CronParseResult {
   try {
     let e = expression.trim();
     let timeZone: string | undefined;

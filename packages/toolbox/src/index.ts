@@ -2,3 +2,4 @@
 export * from "./jwt.js";
 export * from "./cron.js";
 export * from "./json.js";
+export * from "./regex.js";
