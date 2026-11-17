@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Cron Explainer</title>
+    <meta name="description" content="Explain cron expressions (Unix, Kubernetes, Quartz, AWS EventBridge) and see the next 10 runs in local time and UTC. Works offline." />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <nav class="site" aria-label="Tools">
+        <a href="./">Scrubber</a><a href="json.html">JSON</a><a href="regex.html">Regex</a><a href="jwt.html">JWT</a><a href="cron.html" aria-current="page">Cron</a>
+      </nav>
+      <h1>Cron <span>explainer</span></h1>
+      <p class="tagline">Unix, Kubernetes, Quartz and AWS EventBridge. The explanation and run times are computed, not guessed.</p>
+    </header>
+    <main>
+      <div class="row-fields">
+        <label class="grow">Expression <input id="expr" spellcheck="false" autocomplete="off" value="0 9 * * 1-5" /></label>
+        <label>Dialect
+          <select id="dialect">
+            <option value="auto">Detect</option>
+            <option value="unix">Unix</option>
+            <option value="k8s">Kubernetes</option>
+            <option value="quartz">Quartz</option>
+            <option value="aws">AWS EventBridge</option>
+          </select>
+        </label>
+      </div>
+      <p id="explanation" class="big" role="status"></p>
+      <p id="note" class="muted"></p>
+      <table id="runs" class="grid" aria-label="Next runs"></table>
+    </main>
+    <script type="module" src="cron.js"></script>
+  </body>
+</html>

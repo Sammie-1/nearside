@@ -36,7 +36,17 @@ const common: esbuild.BuildOptions = {
 };
 const app: esbuild.BuildOptions = {
   ...common,
-  entryPoints: { main: join(ROOT, "src/main.ts"), "engine-worker": join(ROOT, "src/engine-worker.ts") },
+  entryPoints: {
+    main: join(ROOT, "src/main.ts"),
+    "engine-worker": join(ROOT, "src/engine-worker.ts"),
+    // Toolbox pages (FR-TB-1) and their workers.
+    json: join(ROOT, "src/tools/json-page.ts"),
+    regex: join(ROOT, "src/tools/regex-page.ts"),
+    jwt: join(ROOT, "src/tools/jwt-page.ts"),
+    cron: join(ROOT, "src/tools/cron-page.ts"),
+    "tools-worker": join(ROOT, "src/tools/tools-worker.ts"),
+    "regex-worker": join(ROOT, "src/tools/regex-worker.ts"),
+  },
 };
 
 async function buildServiceWorker(): Promise<void> {

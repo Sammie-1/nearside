@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>JWT Decoder</title>
+    <meta name="description" content="Decode and verify JSON Web Tokens offline. The token never leaves your browser and is never stored." />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <nav class="site" aria-label="Tools">
+        <a href="./">Scrubber</a><a href="json.html">JSON</a><a href="regex.html">Regex</a><a href="jwt.html" aria-current="page">JWT</a><a href="cron.html">Cron</a>
+      </nav>
+      <h1>JWT <span>decoder</span></h1>
+      <p class="tagline">The token stays in this tab: it is never uploaded or saved. Verification uses the key you paste, through your browser's own crypto.</p>
+    </header>
+    <main class="panes">
+      <div class="pane">
+        <label for="token">Token</label>
+        <textarea id="token" class="short" spellcheck="false" autocomplete="off" placeholder="eyJhbGciOi…"></textarea>
+        <ul id="warnings" class="warnings" aria-label="Warnings"></ul>
+        <label for="key">Secret or public key (PEM "PUBLIC KEY" or JWK) to verify the signature</label>
+        <textarea id="key" class="short" spellcheck="false" autocomplete="off"></textarea>
+        <div class="row-fields">
+          <label class="inline"><input type="checkbox" id="b64" /> Secret is base64-encoded</label>
+          <button type="button" id="verify" class="primary">Verify signature</button>
+        </div>
+        <p id="verdict" role="status"></p>
+      </div>
+      <div class="pane">
+        <p id="status" class="muted" role="status"></p>
+        <span class="pane-title">Header</span>
+        <pre id="header" class="out short" tabindex="0"></pre>
+        <span class="pane-title">Claims</span>
+        <table id="claims" class="grid" aria-label="Claims"></table>
+        <span class="pane-title">Payload</span>
+        <pre id="payload" class="out short" tabindex="0"></pre>
+      </div>
+    </main>
+    <script type="module" src="jwt.js"></script>
+  </body>
+</html>

@@ -117,6 +117,9 @@ importers:
       '@nearside/engine':
         specifier: workspace:*
         version: link:../engine
+      '@nearside/toolbox':
+        specifier: workspace:*
+        version: link:../toolbox
     devDependencies:
       '@types/node':
         specifier: ^26.6.5
