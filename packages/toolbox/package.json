@@ -1,0 +1,22 @@
+{
+  "name": "@nearside/toolbox",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Nearside Toolbox: deterministic JWT, cron, JSON, regex and SQL tools. DOM-free; the model only phrases what these establish.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@nearside/engine": "workspace:*"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // DOM-free like the engine: runs in the web app, the extension side panel and workers.
+    "lib": ["ES2023"],
+    "types": [],
+    "noEmit": true,
+    "paths": {
+      "@nearside/engine": ["../engine/src/index.ts"]
+    }
+  },
+  "include": ["src"]
+}
