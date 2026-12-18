@@ -132,3 +132,36 @@ test("Cron: explains and lists the next 10 runs; reports errors", async ({ page 
   await page.locator("#expr").fill("61 * * * *");
   await expect(page.locator("#explanation")).toHaveText("minute: 61 is outside 0–59");
 });
+
+test("SQL: explains from the parse, flags risks, loads only the dialect in use", async ({ page }) => {
+  const check = watchEgress(page);
+  const chunks: string[] = [];
+  page.on("request", (r) => {
+    const m = /\/chunks\/([a-z]+)-/.exec(r.url());
+    if (m?.[1] && m[1] !== "chunk") chunks.push(m[1]);
+  });
+  await page.goto(`${ORIGIN}/sql.html`);
+  // The sample: a join query and an UPDATE without WHERE.
+  await expect(page.locator("#status")).toHaveText("PostgreSQL (detected): 2 statements.");
+  await expect(page.locator("#risks li.high")).toHaveText("Risk: UPDATE without WHERE changes every row in accounts.");
+  await expect(page.locator("#explanation")).toContainText("Inner join orders (as o) on o.customer_id = c.id.");
+  await expect(page.locator("#explanation")).toContainText("Returns at most 20 rows.");
+  await expect(page.locator("#output")).toContainText("FROM customers c\nJOIN orders o ON o.customer_id = c.id");
+
+  // Literal values are badged (FR-TB-6), and the email never leaves the page.
+  const mail = "mei.kowalski@tidewater-systems.co"; // invented
+  await page.locator("#input").fill(`select id from users where email = '${mail}'`);
+  await expect(page.locator("#badge")).toContainText("1 email");
+  await expect(page.locator("#risks li")).toHaveCount(0);
+
+  // Errors carry a position.
+  await page.locator("#input").fill("select id\nfrom where x = 1");
+  await expect(page.locator("#status")).toContainText("Line 2, column");
+
+  // Another dialect loads its own chunk on demand.
+  await page.locator("#dialect").selectOption("mysql");
+  await page.locator("#input").fill("select `id` from `users` limit 5, 10");
+  await expect(page.locator("#explanation")).toContainText("Returns at most 10 rows, skipping the first 5.");
+  expect([...new Set(chunks)].sort()).toEqual(["mysql", "postgresql"]);
+  check([mail]);
+});

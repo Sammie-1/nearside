@@ -5,7 +5,7 @@
 
 import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import * as esbuild from "esbuild";
@@ -46,12 +46,26 @@ const app: esbuild.BuildOptions = {
     cron: join(ROOT, "src/tools/cron-page.ts"),
     "tools-worker": join(ROOT, "src/tools/tools-worker.ts"),
     "regex-worker": join(ROOT, "src/tools/regex-worker.ts"),
+    sql: join(ROOT, "src/tools/sql-page.ts"),
   },
+};
+// The SQL worker is code-split: each dialect parser (200–300 KB) is its own chunk, loaded only
+// when that dialect is used (FR-TB-10, NFR-19).
+const sqlWorker: esbuild.BuildOptions = {
+  ...common,
+  entryPoints: { "sql-worker": join(ROOT, "src/tools/sql-worker.ts") },
+  splitting: true,
+  chunkNames: "chunks/[name]-[hash]",
 };
 
 async function buildServiceWorker(): Promise<void> {
-  // Precache list and version: everything shipped, hashed so a new build replaces the cache.
-  const files = ["./", ...readdirSync(out).filter((f) => f !== "sw.js")];
+  // Precache list and version: everything shipped (including the SQL dialect chunks, so every
+  // tool works offline after the first visit), hashed so a new build replaces the cache.
+  const shipped = readdirSync(out, { recursive: true, withFileTypes: true })
+    .filter((d) => d.isFile())
+    .map((d) => relative(out, join(d.parentPath, d.name)).split(sep).join("/"))
+    .filter((f) => f !== "sw.js");
+  const files = ["./", ...shipped];
   const hash = createHash("sha256");
   for (const f of files.slice(1).sort()) hash.update(f).update(readFileSync(join(out, f)));
   await esbuild.build({
@@ -66,9 +80,11 @@ async function buildServiceWorker(): Promise<void> {
 
 if (values.watch) {
   await (await esbuild.context(app)).watch();
+  await (await esbuild.context(sqlWorker)).watch();
   await buildServiceWorker();
 } else {
   await esbuild.build(app);
+  await esbuild.build(sqlWorker);
   await buildServiceWorker();
   console.log(`web app → ${out}`);
 }

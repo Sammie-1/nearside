@@ -7,7 +7,7 @@ On-device redaction for AI chat sites, plus an offline developer toolbox.
 
 No content ever leaves the device. Spec: [docs/PRD.md](docs/PRD.md). Contributor rules: [CLAUDE.md](CLAUDE.md).
 
-> Status: pre-release, Milestone 0 (Foundations).
+> Status: pre-release, Milestone 1 (MVP build). CI runs lint, typecheck, unit, browser e2e (including the network-egress test) and the model tooling on every push.
 
 ## Setup
 
@@ -32,12 +32,16 @@ pnpm bench       # PasteBench + paste-latency harness -> bench/results/*.json
 ## Layout
 
 ```text
-packages/engine/   # rules, validators, entropy, fusion, placeholders, vault (TS, DOM-free)
-bench/             # PasteBench, ToolBench, Playwright harness
-docs/              # PRD, threat model, rule authoring guide
+packages/engine/     # rules, validators, entropy, fusion, placeholders, vault, tokenizer (TS, DOM-free)
+packages/adapters/   # per-site adapters for the launch AI sites
+packages/extension/  # MV3 extension: paste interception, offscreen engine + model, restore, popup,
+                     #   "Explain with Nearside" side panel
+packages/webapp/     # PWA: scrubber/restore and Toolbox pages (JSON, regex, JWT, cron, SQL)
+packages/toolbox/    # deterministic Toolbox cores: JSON, regex, JWT, cron, SQL (node-sql-parser)
+packages/model/      # Python: NER training, ONNX export, quantization (uv)
+bench/               # PasteBench, Playwright harness (mock AI sites, egress, latency, spikes)
+docs/                # PRD, model notes, spike reports
 ```
-
-Further packages (`extension`, `webapp`, `toolbox`, …) are added as milestones reach them.
 
 ## Licence
 
