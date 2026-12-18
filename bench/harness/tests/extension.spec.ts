@@ -403,3 +403,52 @@ test.describe("model suggestions (FR-DET-2, docs/model/ner-v1.md)", () => {
     expect(await axButtons(page)).not.toContain("Review");
   });
 });
+
+test.describe("Explain with Nearside side panel (FR-TB-11)", () => {
+  type SessionApi = {
+    chrome: { storage: { session: { set(v: object): Promise<void>; get(k: string): Promise<Record<string, unknown>> } } };
+  };
+
+  async function openPanel(): Promise<Page> {
+    const sw = context.serviceWorkers()[0];
+    if (!sw) throw new Error("no service worker");
+    const panel = await context.newPage();
+    await panel.goto(`chrome-extension://${new URL(sw.url()).host}/sidepanel.html`);
+    return panel;
+  }
+
+  /** What the context-menu handler does: hand the selection over in session storage. */
+  async function handOver(text: string): Promise<void> {
+    await context.serviceWorkers()[0]?.evaluate(async (t) => {
+      await (globalThis as unknown as SessionApi).chrome.storage.session.set({ toolboxSelection: t });
+    }, text);
+  }
+
+  test("explains a handed-over selection, then deletes it from session storage", async () => {
+    const panel = await openPanel();
+    await handOver("0 */6 * * 1-5");
+    await expect(panel.locator("#output h2")).toHaveText("Cron expression");
+    await expect(panel.locator("#output")).toContainText("Next runs (UTC)");
+    await expect(panel.locator("#input")).toHaveValue("0 */6 * * 1-5");
+    const left = await context.serviceWorkers()[0]?.evaluate(async () => {
+      return (await (globalThis as unknown as SessionApi).chrome.storage.session.get("toolboxSelection")).toolboxSelection;
+    });
+    expect(left).toBeUndefined();
+  });
+
+  test("renders selection text as text, never as markup", async () => {
+    const panel = await openPanel();
+    await handOver('<img src=x onerror="document.title=1">');
+    await expect(panel.locator("#output h2")).toHaveText("Not recognised");
+    await expect(panel.locator("#output img")).toHaveCount(0);
+    expect(await panel.title()).toBe("Nearside Toolbox");
+  });
+
+  test("editing the input and forcing a tool re-runs the explanation", async () => {
+    const panel = await openPanel();
+    await panel.locator("#input").fill('{"ok": true, "n": [1, 2]}');
+    await expect(panel.locator("#output h2")).toHaveText("JSON");
+    await panel.locator("#tool").selectOption("regex");
+    await expect(panel.locator("#output h2")).toHaveText("Regular expression");
+  });
+});

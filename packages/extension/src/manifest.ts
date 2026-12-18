@@ -31,10 +31,13 @@ export function buildManifest(adapters: readonly SiteAdapter[], options: Manifes
     version: EXTENSION_VERSION,
     description: "Redacts secrets and personal data from what you paste into AI chats, and restores them locally.",
     minimum_chrome_version: "120",
-    permissions: ["offscreen", "storage", "alarms"],
+    // contextMenus + sidePanel: "Explain with Nearside" on a selection (FR-TB-11). Neither
+    // grants page access; the menu passes only the selected text the user chose to send.
+    permissions: ["offscreen", "storage", "alarms", "contextMenus", "sidePanel"],
     host_permissions: hosts,
     background: { service_worker: "sw.js", type: "module" },
     action: { default_popup: "popup.html", default_title: "Nearside" },
+    side_panel: { default_path: "sidepanel.html" },
     content_scripts: [{ matches: hosts, js: ["content.js"], run_at: "document_start", all_frames: false }],
     // Cross-origin isolation for the offscreen document's WASM threads (M0 spike).
     cross_origin_embedder_policy: { value: "require-corp" },

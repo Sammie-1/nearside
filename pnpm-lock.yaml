@@ -92,6 +92,9 @@ importers:
       '@nearside/engine':
         specifier: workspace:*
         version: link:../engine
+      '@nearside/toolbox':
+        specifier: workspace:*
+        version: link:../toolbox
       onnxruntime-web:
         specifier: ^1.30.0
         version: 1.30.0

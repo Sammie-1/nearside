@@ -9,7 +9,8 @@
     "noEmit": true,
     "paths": {
       "@nearside/engine": ["../engine/src/index.ts"],
-      "@nearside/adapters": ["../adapters/src/index.ts"]
+      "@nearside/adapters": ["../adapters/src/index.ts"],
+      "@nearside/toolbox": ["../toolbox/src/index.ts"]
     }
   },
   "include": ["src"]

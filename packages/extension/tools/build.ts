@@ -34,7 +34,7 @@ const adapters = [...SITE_ADAPTERS, ...testAdapters.map(assertAdapter)];
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, "manifest.json"), `${JSON.stringify(buildManifest(adapters, { test: values.test !== undefined }), null, 2)}\n`);
-for (const page of ["offscreen.html", "popup.html"]) copyFileSync(join(ROOT, "static", page), join(out, page));
+for (const page of ["offscreen.html", "popup.html", "sidepanel.html"]) copyFileSync(join(ROOT, "static", page), join(out, page));
 
 // ONNX Runtime Web, WASM-only build (M0 spike: WASM threads beat WebGPU on integrated GPUs).
 // Loaded by the engine worker from the package at runtime; never from a CDN (NFR-8).
@@ -87,6 +87,7 @@ const builds: esbuild.BuildOptions[] = [
       sw: join(ROOT, "src/sw.ts"),
       offscreen: join(ROOT, "src/offscreen.ts"),
       popup: join(ROOT, "src/popup.ts"),
+      sidepanel: join(ROOT, "src/sidepanel.ts"),
       "engine-worker": join(ROOT, "src/engine-worker.ts"),
       "model-worker": join(ROOT, "src/model-worker.ts"),
     },

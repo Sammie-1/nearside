@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Nearside Toolbox</title>
+    <style>
+      :root { --bg: #ffffff; --fg: #111827; --muted: #4b5563; --line: #d1d5db; --accent: #1d4ed8; --warn: #92400e; --warn-bg: #fef3c7; --error: #b91c1c; --error-bg: #fee2e2; --code-bg: #f3f4f6; }
+      @media (prefers-color-scheme: dark) {
+        :root { --bg: #111827; --fg: #f9fafb; --muted: #9ca3af; --line: #374151; --accent: #93c5fd; --warn: #fcd34d; --warn-bg: #3b2f0b; --error: #fca5a5; --error-bg: #3f1212; --code-bg: #1f2937; }
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--bg); color: var(--fg); font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+      header { padding: 12px 14px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px; }
+      h1 { margin: 0; font-size: 15px; flex: 1; }
+      .controls { padding: 10px 14px; display: grid; gap: 6px; border-bottom: 1px solid var(--line); }
+      label { color: var(--muted); font-size: 12px; }
+      textarea { width: 100%; min-height: 90px; resize: vertical; font: 12px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
+      select { background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; }
+      textarea:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+      #output { padding: 4px 14px 16px; }
+      #output h2 { font-size: 14px; margin: 10px 0 4px; }
+      section { margin: 8px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; }
+      section.warn { background: var(--warn-bg); border-color: var(--warn); }
+      section.error { background: var(--error-bg); border-color: var(--error); }
+      h3 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+      p { margin: 2px 0; overflow-wrap: anywhere; }
+      pre { margin: 0; padding: 6px; background: var(--code-bg); border-radius: 4px; overflow: auto; max-height: 50vh; font: 12px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; }
+      .note { color: var(--muted); font-size: 12px; padding: 0 14px 12px; }
+    </style>
+  </head>
+  <body>
+    <header><h1>Nearside Toolbox</h1></header>
+    <div class="controls">
+      <label for="input">Selected text (edit to re-run)</label>
+      <textarea id="input" spellcheck="false" autocomplete="off"></textarea>
+      <label for="tool">Tool</label>
+      <select id="tool">
+        <option value="auto">Detect automatically</option>
+        <option value="jwt">JWT</option>
+        <option value="json">JSON</option>
+        <option value="cron">Cron</option>
+        <option value="regex">Regex</option>
+      </select>
+    </div>
+    <div id="output" aria-live="polite"></div>
+    <p class="note">Everything here runs on this device. Nothing you select or type is sent anywhere or saved.</p>
+    <script type="module" src="sidepanel.js"></script>
+  </body>
+</html>
