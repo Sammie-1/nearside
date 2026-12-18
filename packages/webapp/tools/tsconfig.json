@@ -6,7 +6,8 @@
     "types": ["node"],
     "noEmit": true,
     "paths": {
-      "@nearside/engine": ["../../engine/src/index.ts"]
+      "@nearside/engine": ["../../engine/src/index.ts"],
+      "@nearside/toolbox": ["../../toolbox/src/index.ts"]
     }
   },
   "include": ["*.ts"]

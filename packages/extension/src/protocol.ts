@@ -168,3 +168,10 @@ export type AdminRequest = { readonly kind: "wipe-all" };
 export function isAdminRequest(x: unknown): x is AdminRequest {
   return typeof x === "object" && x !== null && (x as { kind?: unknown }).kind === "wipe-all";
 }
+
+/**
+ * chrome.storage.session key the service worker uses to hand an "Explain with Nearside"
+ * selection to the side panel (FR-TB-11). Session storage is in-memory and readable only by
+ * extension contexts; the panel deletes the value as soon as it reads it.
+ */
+export const SELECTION_KEY = "toolboxSelection";

@@ -3,7 +3,7 @@
 
 import { adapterFor, conversationId, isTabScope, scopeFor } from "@nearside/adapters";
 import { ADAPTERS } from "./adapters.js";
-import { isAdminRequest, parseContentRequest } from "./protocol.js";
+import { isAdminRequest, parseContentRequest, SELECTION_KEY } from "./protocol.js";
 import { addToStats, localDay, parseSettings } from "./settings.js";
 import type {
   EngineRequest,
@@ -194,4 +194,23 @@ chrome.runtime.onStartup.addListener(() => {
 });
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === PURGE_ALARM) void engine({ kind: "purge" });
+});
+
+// ── "Explain with Nearside" (FR-TB-11) ──────────────────────────────────────────────────
+
+const EXPLAIN_MENU = "nearside-explain";
+/** Same cap as the side panel's input. */
+const MAX_SELECTION = 200_000;
+
+chrome.runtime.onInstalled.addListener(() => {
+  chrome.contextMenus.removeAll(() => {
+    chrome.contextMenus.create({ id: EXPLAIN_MENU, title: "Explain with Nearside", contexts: ["selection"] });
+  });
+});
+
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  if (info.menuItemId !== EXPLAIN_MENU || !info.selectionText || tab?.windowId === undefined) return;
+  // sidePanel.open needs the user gesture, so it must run before any await.
+  void chrome.sidePanel.open({ windowId: tab.windowId });
+  void chrome.storage.session.set({ [SELECTION_KEY]: info.selectionText.slice(0, MAX_SELECTION) });
 });

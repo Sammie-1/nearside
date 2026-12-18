@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Regex Tester</title>
+    <meta name="description" content="Test JavaScript regular expressions offline: live matches, groups, substitution, a plain-English explanation and a ReDoS check." />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <nav class="site" aria-label="Tools">
+        <a href="./">Scrubber</a><a href="json.html">JSON</a><a href="regex.html" aria-current="page">Regex</a><a href="jwt.html">JWT</a><a href="cron.html">Cron</a>
+      </nav>
+      <h1>Regex <span>tester</span></h1>
+      <p class="tagline">JavaScript flavour. Matches run in a separate thread, so a runaway pattern cannot freeze the page.</p>
+    </header>
+    <main>
+      <div class="row-fields">
+        <label class="grow">Pattern <input id="pattern" spellcheck="false" autocomplete="off" placeholder="(?&lt;year&gt;\d{4})-(\d{2})" /></label>
+        <label>Flags <input id="flags" size="6" spellcheck="false" autocomplete="off" value="g" /></label>
+      </div>
+      <p id="status" class="muted" role="status"></p>
+      <ul id="redos" class="warnings" aria-label="ReDoS warnings"></ul>
+      <div class="panes">
+        <div class="pane">
+          <label for="text">Test text</label>
+          <textarea id="text" spellcheck="false" placeholder="Text to search"></textarea>
+          <p id="badge" class="badge" hidden></p>
+          <label for="replacement">Replace with (optional, $1 and $&lt;name&gt; work)</label>
+          <input id="replacement" spellcheck="false" autocomplete="off" />
+        </div>
+        <div class="pane">
+          <span class="pane-title" id="matches-label">Matches</span>
+          <pre id="highlight" class="out short" aria-labelledby="matches-label" tabindex="0"></pre>
+          <table id="groups" class="grid" aria-label="Match groups"></table>
+          <span class="pane-title">Explanation</span>
+          <ol id="explain" class="explain"></ol>
+          <span class="pane-title" id="replaced-label" hidden>Result of replacement</span>
+          <pre id="replaced" class="out short" aria-labelledby="replaced-label" hidden></pre>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="regex.js"></script>
+  </body>
+</html>

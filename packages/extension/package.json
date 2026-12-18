@@ -13,6 +13,7 @@
   "dependencies": {
     "@nearside/adapters": "workspace:*",
     "@nearside/engine": "workspace:*",
+    "@nearside/toolbox": "workspace:*",
     "onnxruntime-web": "^1.30.0"
   },
   "devDependencies": {

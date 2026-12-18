@@ -31,7 +31,8 @@ describe("manifest (NFR-8, NFR-9)", () => {
   });
 
   it("asks for no broad permissions and allows no remote code", () => {
-    expect(m.permissions).toEqual(["offscreen", "storage", "alarms"]);
+    expect(m.permissions).toEqual(["offscreen", "storage", "alarms", "contextMenus", "sidePanel"]);
+    expect(m.side_panel).toEqual({ default_path: "sidepanel.html" });
     expect(json).not.toMatch(/"(tabs|webRequest|scripting|cookies|history|clipboardRead|debugger)"/);
     expect(m.content_security_policy).toEqual({
       extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'",

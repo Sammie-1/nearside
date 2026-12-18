@@ -39,3 +39,34 @@ button:disabled { opacity: .5; cursor: default; }
 button:focus-visible, textarea:focus-visible, .out:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 footer { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
 footer .muted { flex: 1; font-size: 13px; }
+
+/* Toolbox pages */
+nav.site { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 4px; }
+nav.site a { color: var(--muted); text-decoration: none; padding: 4px 10px; border-radius: 6px; font-size: 14px; }
+nav.site a:hover { color: var(--fg); background: var(--panel); }
+nav.site a[aria-current="page"] { color: var(--fg); font-weight: 600; background: var(--panel); border: 1px solid var(--line); }
+main > .panes, main.panes { margin-top: 8px; }
+.row-fields { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin: 8px 0; }
+.row-fields label, label.inline { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 14px; }
+label.inline { flex-direction: row; align-items: center; font-weight: 400; }
+.row-fields .grow { flex: 1; min-width: 220px; }
+input[type="text"], input:not([type]), select { font: 13px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; padding: 6px 8px;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); width: 100%; }
+label.inline select { width: auto; }
+textarea.short, .out.short { height: auto; min-height: 120px; max-height: 40vh; }
+.pane-title { font-weight: 600; margin-top: 8px; }
+.badge { margin: 4px 0 0; padding: 8px 10px; border-radius: 6px; background: var(--mark); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.badge[hidden] { display: none; }
+.warnings { margin: 6px 0; padding-left: 20px; }
+.warnings li { margin: 2px 0; }
+.warnings .high, .error { color: #b91c1c; }
+@media (prefers-color-scheme: dark) { .warnings .high, .error { color: #fca5a5; } }
+.ok { color: #15803d; }
+@media (prefers-color-scheme: dark) { .ok { color: #86efac; } }
+.grid { border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 6px; }
+.grid td { border: 1px solid var(--line); padding: 4px 8px; vertical-align: top; overflow-wrap: anywhere; }
+.grid thead td { font-weight: 600; background: var(--panel); }
+.grid caption { text-align: left; color: var(--muted); padding: 4px 0; }
+.explain { margin: 4px 0; padding-left: 24px; font-size: 13px; }
+.explain code { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+.big { font-size: 20px; font-weight: 600; margin: 12px 0 4px; }

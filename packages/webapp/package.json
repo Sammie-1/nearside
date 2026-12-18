@@ -11,7 +11,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tools/tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@nearside/engine": "workspace:*"
+    "@nearside/engine": "workspace:*",
+    "@nearside/toolbox": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",

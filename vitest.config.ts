@@ -6,6 +6,8 @@ export default defineConfig({
     // Workspace packages resolve to source in tests (matches tsconfig `paths` in bench/*).
     alias: {
       "@nearside/engine": fileURLToPath(new URL("packages/engine/src/index.ts", import.meta.url)),
+      "@nearside/toolbox/sql-load": fileURLToPath(new URL("packages/toolbox/src/sql-load.ts", import.meta.url)),
+      "@nearside/toolbox": fileURLToPath(new URL("packages/toolbox/src/index.ts", import.meta.url)),
       "@nearside/adapters": fileURLToPath(new URL("packages/adapters/src/index.ts", import.meta.url)),
     },
   },
