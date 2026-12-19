@@ -5,6 +5,8 @@ On-device redaction for AI chat sites, plus an offline developer toolbox.
 - **Redact**: intercepts text pasted into AI chat sites, replaces secrets and personal data with typed placeholders (`<API_KEY_1>`), and restores the originals locally in the AI's answer.
 - **Toolbox**: offline JSON, regex, JWT, cron and SQL tools; deterministic parsers produce the facts, an optional in-browser model explains them.
 
+Website: [sammie-1.github.io/nearside](https://sammie-1.github.io/nearside/) (source in [site/](site/), deployed by [pages.yml](.github/workflows/pages.yml)).
+
 No content ever leaves the device. Spec: [docs/PRD.md](docs/PRD.md). Contributor rules: [CLAUDE.md](CLAUDE.md).
 
 > Status: pre-release, Milestone 1 (MVP build). CI runs lint, typecheck, unit, browser e2e (including the network-egress test) and the model tooling on every push.
