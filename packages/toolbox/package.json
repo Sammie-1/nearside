@@ -20,6 +20,8 @@
   },
   "dependencies": {
     "@nearside/engine": "workspace:*",
-    "node-sql-parser": "5.4.0"
+    "node-sql-parser": "5.4.0",
+    "pcre2-wasm": "10.49.3",
+    "re2-wasm": "1.0.2"
   }
 }

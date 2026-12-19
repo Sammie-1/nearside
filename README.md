@@ -37,7 +37,7 @@ packages/adapters/   # per-site adapters for the launch AI sites
 packages/extension/  # MV3 extension: paste interception, offscreen engine + model, restore, popup,
                      #   "Explain with Nearside" side panel
 packages/webapp/     # PWA: scrubber/restore and Toolbox pages (JSON, regex, JWT, cron, SQL)
-packages/toolbox/    # deterministic Toolbox cores: JSON, regex, JWT, cron, SQL (node-sql-parser)
+packages/toolbox/    # deterministic Toolbox cores: JSON, regex (+ PCRE2/RE2 WASM), JWT, cron, SQL (node-sql-parser)
 packages/model/      # Python: NER training, ONNX export, quantization (uv)
 bench/               # PasteBench, Playwright harness (mock AI sites, egress, latency, spikes)
 docs/                # PRD, model notes, spike reports

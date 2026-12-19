@@ -270,7 +270,7 @@ Requirements are numbered for traceability into tickets and tests; P0 blocks MVP
 |---|---|---|
 | FR-TB-1 | JSON, regex, JWT and cron tools work fully offline after first load, in the web app and the extension side panel. | P0 |
 | FR-TB-2 | Deterministic output updates as the user types, debounced at 50 ms; inputs over 200 KB parse in a Worker. | P0 |
-| FR-TB-3 | Regex tester supports JavaScript, PCRE, Python and RE2 flavours with flavour-specific errors (PCRE and Python via WASM engines). | P0 |
+| FR-TB-3 | Regex tester supports JavaScript, PCRE, Python and RE2 flavours with flavour-specific errors (PCRE2 and RE2 via WASM engines; Python emulated by translation to the JavaScript engine, labelled as emulated, refusing constructs it cannot translate exactly). | P0 |
 | FR-TB-4 | JWT decoder verifies HS256/384/512, RS256, ES256 and EdDSA signatures locally with a user-supplied key; never stores the token unless the user pins it. | P0 |
 | FR-TB-5 | Cron explainer supports Unix, Quartz, AWS EventBridge and Kubernetes syntaxes and shows the next 10 runs in local time and UTC. | P0 |
 | FR-TB-6 | Every Toolbox input runs through the Redact detector; sensitive values are badged and a "Copy sanitized" action is offered. | P0 |

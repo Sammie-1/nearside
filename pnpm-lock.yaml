@@ -4,6 +4,11 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  re2-wasm@1.0.2:
+    hash: ea22wzmng7jlkkgihxcapkzjcu
+    path: patches/re2-wasm@1.0.2.patch
+
 importers:
 
   .:
@@ -117,6 +122,12 @@ importers:
       node-sql-parser:
         specifier: 5.4.0
         version: 5.4.0
+      pcre2-wasm:
+        specifier: 10.49.3
+        version: 10.49.3
+      re2-wasm:
+        specifier: 1.0.2
+        version: 1.0.2(patch_hash=ea22wzmng7jlkkgihxcapkzjcu)
 
   packages/webapp:
     dependencies:
@@ -1041,6 +1052,15 @@ packages:
     resolution: {integrity: sha512-ojmeN0qd+y0jszEtoY48r0Peq5dwMEkIlCOu6Q5f41lfkswXuKtYrhgoTpLnyIcHm24Uhqx+5Tqm2InSwLhE6Q==}
     engines: {node: '>=8'}
 
+  pcre2-wasm@10.49.3:
+    resolution: {integrity: sha512-MHm8W8PfH6eaJ4V+MHM8tPatJCLgqM3+pnErvWyOnv3oS2LbJkgeSq2W0tMJvGQBwOrd3p1MJsb95emCz3nCXg==}
+    engines: {node: '>=18.3.0'}
+    peerDependencies:
+      react: '>=17.0.0'
+    peerDependenciesMeta:
+      react:
+        optional: true
+
   picocolors@1.1.1:
     resolution: {integrity: sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==}
 
@@ -1095,6 +1115,10 @@ packages:
   qified@0.10.1:
     resolution: {integrity: sha512-+Owyggi9IxT1ePKGafcI87ubSmxol6smwJ+RAHDQlx9+9cPwFWDiKFFCPuWhr9ignlGpZ9vDQLw67N4dcTVFEA==}
     engines: {node: '>=20'}
+
+  re2-wasm@1.0.2:
+    resolution: {integrity: sha512-VXUdgSiUrE/WZXn6gUIVVIsg0+Hp6VPZPOaHCay+OuFKy6u/8ktmeNEf+U5qSA8jzGGFsg8jrDNu1BeHpz2pJA==}
+    engines: {node: '>=10'}
 
   rolldown@1.2.13:
     resolution: {integrity: sha512-/5apOkwWxtACcQtZ5WlrAsKS4JwXVThQPJZ3RqIruRY9UG9M8e0VlXN068xum/JRKA4aIUoJ13ghe/kGCvidiQ==}
@@ -2058,6 +2082,8 @@ snapshots:
 
   path-key@3.1.1: {}
 
+  pcre2-wasm@10.49.3: {}
+
   picocolors@1.1.1: {}
 
   picomatch@4.0.7: {}
@@ -2121,6 +2147,8 @@ snapshots:
   qified@0.10.1:
     dependencies:
       hookified: 2.2.0
+
+  re2-wasm@1.0.2(patch_hash=ea22wzmng7jlkkgihxcapkzjcu): {}
 
   rolldown@1.2.13:
     dependencies:

@@ -165,3 +165,46 @@ test("SQL: explains from the parse, flags risks, loads only the dialect in use",
   expect([...new Set(chunks)].sort()).toEqual(["mysql", "postgresql"]);
   check([mail]);
 });
+
+test("Regex flavours: PCRE2 and RE2 run as WebAssembly, Python is emulated (FR-TB-3)", async ({ page }) => {
+  const check = watchEgress(page);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  await page.goto(`${ORIGIN}/regex.html`);
+
+  // PCRE2: possessive quantifiers and \K, which JavaScript cannot express.
+  await page.locator("#flavor").selectOption("pcre");
+  await page.locator("#text").fill("foobar foobaz");
+  await page.locator("#pattern").fill("foo\\Kba[rz]");
+  await expect(page.locator("#highlight mark")).toHaveText(["bar", "baz"], { timeout: 20_000 });
+  await expect(page.locator("#status")).toHaveText("2 matches (PCRE2).");
+  await page.locator("#pattern").fill("(a");
+  await expect(page.locator("#status")).toContainText("missing closing parenthesis");
+
+  // Python: (?P<name>...) syntax and \g<name> / \1 replacements, with the emulation noted.
+  await page.locator("#flavor").selectOption("python");
+  await page.locator("#text").fill("Released 2026-11, patched 2027-02.");
+  await page.locator("#pattern").fill("(?P<year>\\d{4})-(\\d{2})");
+  await page.locator("#replacement").fill("\\2/\\g<year>");
+  await expect(page.locator("#replaced")).toHaveText("Released 11/2026, patched 02/2027.");
+  await expect(page.locator("#notes")).toContainText("Emulated");
+  await page.locator("#pattern").fill("(?>a)");
+  await expect(page.locator("#status")).toContainText("Atomic groups");
+
+  // RE2: a pattern that backtracks catastrophically elsewhere finishes at once, no ReDoS check.
+  await page.locator("#flavor").selectOption("re2");
+  await page.locator("#replacement").fill("");
+  await page.locator("#pattern").fill("^(a+)+$");
+  await page.locator("#text").fill(`${"a".repeat(30)}b`);
+  await expect(page.locator("#status")).toHaveText("0 matches (RE2 / Go).", { timeout: 20_000 });
+  await expect(page.locator("#notes")).toContainText("linear time");
+  await expect(page.locator("#redos li")).toHaveCount(0);
+  await page.locator("#pattern").fill("(a)\\1");
+  await expect(page.locator("#status")).toContainText("invalid escape sequence");
+
+  expect(errors).toEqual([]);
+  check([]);
+});

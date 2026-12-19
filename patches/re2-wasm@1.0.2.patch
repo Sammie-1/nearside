@@ -1,0 +1,38 @@
+diff --git a/build/wasm/re2.js b/build/wasm/re2.js
+index 189de65801e64eaa7aa652fa0e092c018c005888..76351d6656ea2433d35cbd2c2b10819118176567 100644
+--- a/build/wasm/re2.js
++++ b/build/wasm/re2.js
+@@ -13,7 +13,10 @@
+ // after the generated code, you will need to define   var Module = {};
+ // before the code. Then that object will be used in the code, and you
+ // can continue to use Module afterwards as well.
+ var Module = typeof Module !== 'undefined' ? Module : {};
++// Nearside patch: export the Module object in every environment (the original only does so
++// under Node), so a bundler's require() of this file gets the runtime in browsers and workers.
++if (typeof module !== 'undefined') module['exports'] = Module;
+ 
+ // --pre-jses are emitted after the Module integration code, so that they can
+ // refer to Module (if they choose; they can also define Module)
+@@ -1839,14 +1842,14 @@ var ASM_CONSTS = {
+     }
+   function createNamedFunction(name, body) {
+       name = makeLegalFunctionName(name);
+-      /*jshint evil:true*/
+-      return new Function(
+-          "body",
+-          "return function " + name + "() {\n" +
+-          "    \"use strict\";" +
+-          "    return body.apply(this, arguments);\n" +
+-          "};\n"
+-      )(body);
++      // Nearside patch: build the named function without eval (the Function constructor is
++      // blocked by the extension's and web app's CSP). Same technique as newer Emscripten.
++      return {
++        [name]: function() {
++          "use strict";
++          return body.apply(this, arguments);
++        }
++      }[name];
+     }
+   function extendError(baseErrorType, errorName) {
+       var errorClass = createNamedFunction(errorName, function(message) {
