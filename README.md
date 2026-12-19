@@ -44,7 +44,3 @@ packages/model/      # Python: NER training, ONNX export, quantization (uv)
 bench/               # PasteBench, Playwright harness (mock AI sites, egress, latency, spikes)
 docs/                # PRD, model notes, spike reports
 ```
-
-## Licence
-
-[Apache-2.0](LICENSE)

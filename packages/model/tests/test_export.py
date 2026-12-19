@@ -17,7 +17,7 @@ def test_labels_are_o_plus_bio_per_model_type() -> None:
 
 
 def test_models_are_apache_licensed_bert_miniatures() -> None:
-    # PRD open question 9: only fine-tune bases whose licence allows Apache-2.0 weights.
+    # PRD open question 9: only fine-tune bases whose licence allows closed derivative weights.
     assert set(ex.MODELS) == {"bert-mini", "bert-tiny"}
     assert all(repo.startswith("google/bert_uncased_L-") for repo in ex.MODELS.values())
 
