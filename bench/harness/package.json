@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Playwright harness: mock AI chat sites, paste interception spike, egress and latency tests.",
-  "license": "Apache-2.0",
+  "license": "UNLICENSED",
   "type": "module",
   "scripts": {
     "build": "tsx --tsconfig tsconfig.json src/build.ts",

@@ -2,7 +2,7 @@
   "name": "nearside",
   "private": true,
   "type": "module",
-  "license": "Apache-2.0",
+  "license": "UNLICENSED",
   "packageManager": "pnpm@9.15.4",
   "engines": {
     "node": ">=22"
@@ -25,5 +25,10 @@
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.71.1",
     "vitest": "^5.0.4"
+  },
+  "pnpm": {
+    "patchedDependencies": {
+      "re2-wasm@1.0.2": "patches/re2-wasm@1.0.2.patch"
+    }
   }
 }

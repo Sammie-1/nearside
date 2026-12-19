@@ -2,7 +2,6 @@
 name = "nearside-model"
 version = "0.0.0"
 description = "Nearside on-device NER model: training, ONNX export, quantization."
-license = "Apache-2.0"
 requires-python = ">=3.11,<3.14"
 dependencies = [
     "torch>=2.4",

@@ -142,7 +142,7 @@ def export(model_key: str, out_root: Path, seed: int, opset: int) -> dict[str, A
     manifest = {
         "model": model_key,
         "source": repo,
-        "license": "apache-2.0",
+        "baseLicense": "apache-2.0",  # licence of the base model; Nearside weights are proprietary
         "trained": False,
         "note": "Untrained classification head: for latency measurement only.",
         "labels": LABELS,

@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Nearside Toolbox: deterministic JWT, cron, JSON, regex and SQL tools. DOM-free; the model only phrases what these establish.",
-  "license": "Apache-2.0",
+  "license": "UNLICENSED",
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -20,6 +20,8 @@
   },
   "dependencies": {
     "@nearside/engine": "workspace:*",
-    "node-sql-parser": "5.4.0"
+    "node-sql-parser": "5.4.0",
+    "pcre2-wasm": "10.49.3",
+    "re2-wasm": "1.0.2"
   }
 }

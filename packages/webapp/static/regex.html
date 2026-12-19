@@ -16,24 +16,34 @@
   <body>
     <header>
       <nav class="site" aria-label="Tools">
-        <a href="./">Scrubber</a><a href="json.html">JSON</a><a href="regex.html" aria-current="page">Regex</a><a href="jwt.html">JWT</a><a href="cron.html">Cron</a>
+        <a href="./">Scrubber</a><a href="json.html">JSON</a><a href="regex.html" aria-current="page">Regex</a><a href="jwt.html">JWT</a><a href="cron.html">Cron</a><a href="sql.html">SQL</a>
       </nav>
       <h1>Regex <span>tester</span></h1>
-      <p class="tagline">JavaScript flavour. Matches run in a separate thread, so a runaway pattern cannot freeze the page.</p>
+      <p class="tagline">JavaScript, PCRE2, Python and RE2. Matches run in a separate thread, so a runaway pattern cannot freeze the page.</p>
     </header>
     <main>
       <div class="row-fields">
         <label class="grow">Pattern <input id="pattern" spellcheck="false" autocomplete="off" placeholder="(?&lt;year&gt;\d{4})-(\d{2})" /></label>
         <label>Flags <input id="flags" size="6" spellcheck="false" autocomplete="off" value="g" /></label>
+        <label>Flavour
+          <select id="flavor">
+            <option value="javascript">JavaScript</option>
+            <option value="pcre">PCRE2 (PHP, nginx)</option>
+            <option value="python">Python (emulated)</option>
+            <option value="re2">RE2 / Go</option>
+          </select>
+        </label>
       </div>
+      <p id="flavor-note" class="muted"></p>
       <p id="status" class="muted" role="status"></p>
+      <ul id="notes" class="warnings" aria-label="Flavour notes"></ul>
       <ul id="redos" class="warnings" aria-label="ReDoS warnings"></ul>
       <div class="panes">
         <div class="pane">
           <label for="text">Test text</label>
           <textarea id="text" spellcheck="false" placeholder="Text to search"></textarea>
           <p id="badge" class="badge" hidden></p>
-          <label for="replacement">Replace with (optional, $1 and $&lt;name&gt; work)</label>
+          <label for="replacement" id="replacement-label">Replace with (optional, $1 and $&lt;name&gt; work)</label>
           <input id="replacement" spellcheck="false" autocomplete="off" />
         </div>
         <div class="pane">
@@ -41,6 +51,7 @@
           <pre id="highlight" class="out short" aria-labelledby="matches-label" tabindex="0"></pre>
           <table id="groups" class="grid" aria-label="Match groups"></table>
           <span class="pane-title">Explanation</span>
+          <p id="explain-note" class="muted"></p>
           <ol id="explain" class="explain"></ol>
           <span class="pane-title" id="replaced-label" hidden>Result of replacement</span>
           <pre id="replaced" class="out short" aria-labelledby="replaced-label" hidden></pre>

@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nearside: paste into AI chats without leaking keys</title>
+    <meta name="claude:search" content="Landing page for Nearside, a browser extension and offline web app that replaces secrets and personal data in text pasted into AI chats with typed placeholders, then restores them locally in the answer. Dark terminal-style page with a replaying paste demo, a policy file of guarantees and a table of offline developer tools." />
+    <meta name="description" content="Nearside replaces API keys, passwords and customer data in what you paste into ChatGPT, Claude or Gemini with placeholders, and restores them on your screen when the answer comes back. Nothing you paste leaves your machine." />
+    <link rel="canonical" href="https://sammie-1.github.io/nearside/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://sammie-1.github.io/nearside/" />
+    <meta property="og:title" content="Nearside: paste into AI chats without leaking keys" />
+    <meta property="og:description" content="Secrets and customer data in your paste become placeholders before the chat site sees them, and come back on your screen in the answer." />
+    <meta name="theme-color" content="#0e1619" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f4f7f7" media="(prefers-color-scheme: light)" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230e1619'/%3E%3Cpath d='M9 10l-4 6 4 6M23 10l4 6-4 6' stroke='%2386d0c3' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M12 21h8' stroke='%23dde7e8' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E" />
+    <style>
+      /* Fonts: the system's own monospace (the face of the reader's terminal) for headings and
+         code, and a book serif for prose, like an RFC printed beside a shell. Nothing is
+         downloaded, so the page itself sends no request to anyone. */
+      :root {
+        color-scheme: light dark;
+        --mono: ui-monospace, "Cascadia Code", "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+        --serif: "Iowan Old Style", Charter, "Sitka Text", Cambria, Georgia, serif;
+
+        --bg: light-dark(#f4f7f7, #0e1619);
+        --surface: light-dark(#e7eeee, #152127);
+        --text: light-dark(#10201f, #dde7e8);
+        --text-muted: light-dark(#48595c, #9aaeb2);
+        --line: light-dark(#c3d0d1, #2a3b41);
+        --accent: light-dark(#0a6a60, #86d0c3);
+        --accent-ink: light-dark(#ffffff, #0b1a1a);
+        --accent-hover: light-dark(#085a51, #a3ddd2);
+
+        /* The terminal is an object, dark in both themes. */
+        --t-bg: #0b1214;
+        --t-text: #d3dfe0;
+        --t-muted: #8ea3a6;
+        --t-line: #22323a;
+        --t-ph: #86d0c3;
+        --t-danger: #f2a7a7;
+        --t-restored: #e9eef0;
+
+        --s1: 0.25rem; --s2: 0.5rem; --s3: 0.75rem; --s4: 1rem; --s5: 1.5rem;
+        --s6: 2rem; --s7: 3rem; --s8: 4rem; --s9: 6rem; --s10: 8rem;
+        --r1: 4px; --r2: 8px;
+        --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+      }
+      :root[data-theme="light"] { color-scheme: light; }
+      :root[data-theme="dark"] { color-scheme: dark; }
+
+      * { box-sizing: border-box; min-width: 0; }
+      html { scroll-padding-top: var(--s8); -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 1.0625rem/1.5 var(--serif);
+        overflow-x: clip;
+      }
+      ::selection { background: var(--accent); color: var(--accent-ink); }
+      a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+      a:hover { text-decoration-thickness: 2px; }
+      :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: var(--r1); }
+      h1, h2, h3 { font-family: var(--mono); font-weight: 700; text-wrap: balance; margin: 0; }
+      h1 { font-size: clamp(1.9rem, 1.2rem + 2.6vw, 3.1rem); line-height: 1.08; letter-spacing: -0.02em; }
+      h2 { font-size: clamp(1.45rem, 1.1rem + 1.3vw, 2.1rem); line-height: 1.12; letter-spacing: -0.015em; }
+      h3 { font-size: 1.125rem; line-height: 1.2; }
+      p { margin: 0; text-wrap: pretty; max-width: 65ch; }
+      code, pre, kbd { font-family: var(--mono); }
+      code { font-size: 0.92em; overflow-wrap: anywhere; }
+
+      .wrap { width: min(100% - 2 * var(--s4), 1240px); margin-inline: auto; }
+
+      /* The one highlight idea: words set as Nearside placeholders. */
+      .ph { font-family: var(--mono); font-size: 0.9em; color: var(--accent); white-space: nowrap; }
+      .ph::before { content: "<"; opacity: 0.7; }
+      .ph::after { content: ">"; opacity: 0.7; }
+
+      /* Header */
+      header.site { padding-block: var(--s4); }
+      header.site .wrap { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); flex-wrap: wrap; }
+      .mark { font: 700 1.125rem/1 var(--mono); text-decoration: none; display: inline-flex; align-items: center; gap: var(--s2); min-height: 44px; }
+      .mark .cur { color: var(--accent); }
+      nav.site ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 var(--s5); }
+      nav.site a { font: 0.9375rem/1 var(--mono); color: var(--text-muted); text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
+      nav.site a:hover { color: var(--text); text-decoration: underline; }
+
+      /* Hero */
+      .hero { padding-block: var(--s6) var(--s9); }
+      .hero .wrap { display: grid; gap: var(--s7); align-items: center; }
+      @media (min-width: 980px) { .hero .wrap { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--s8); } }
+      .hero .lede { margin-top: var(--s5); font-size: 1.1875rem; }
+      .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s4) var(--s5); margin-top: var(--s6); }
+      .btn {
+        font: 700 1rem/1 var(--mono); display: inline-flex; align-items: center; min-height: 48px;
+        padding: 0 var(--s5); border-radius: var(--r2); background: var(--accent); color: var(--accent-ink);
+        text-decoration: none; transition: background-color 180ms var(--ease), transform 180ms var(--ease);
+      }
+      .btn:hover { background: var(--accent-hover); text-decoration: none; }
+      .btn:active { transform: translateY(1px); }
+      .link { font: 1rem/1 var(--mono); display: inline-flex; align-items: center; min-height: 44px; }
+      .status { margin-top: var(--s5); color: var(--text-muted); font-size: 0.9375rem; }
+
+      /* Terminal */
+      .term { margin: 0; background: var(--t-bg); color: var(--t-text); border-radius: var(--r2); border: 1px solid var(--t-line); font: 0.875rem/1.55 var(--mono); }
+      .term .bar { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); padding: var(--s2) var(--s4); border-bottom: 1px solid var(--t-line); color: var(--t-muted); }
+      .term .bar button {
+        font: inherit; color: var(--t-text); background: transparent; border: 1px solid var(--t-line); border-radius: var(--r1);
+        min-height: 44px; padding: 0 var(--s3); cursor: pointer; transition: border-color 180ms var(--ease), color 180ms var(--ease);
+      }
+      .term .bar button:hover { border-color: var(--t-muted); }
+      .term .bar button:focus-visible { outline-color: var(--t-ph); }
+      .term .body { padding: var(--s4) var(--s4) var(--s5); display: grid; gap: var(--s5); }
+      .term .step { transition: opacity 320ms var(--ease), transform 320ms var(--ease); }
+      .term.play .step { opacity: 0; transform: translateY(8px); }
+      .term.play .step.on { opacity: 1; transform: none; }
+      .term .cmd { color: var(--t-muted); margin: 0 0 var(--s2); max-width: none; }
+      .term .cmd b { color: var(--t-text); font-weight: 700; }
+      .term pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+      .term .leak { color: var(--t-danger); }
+      .term .tph { color: var(--t-ph); }
+      .term .restored { color: var(--t-restored); text-decoration: underline dotted var(--t-ph); text-underline-offset: 0.25em; }
+      .term .foot { color: var(--t-muted); border-top: 1px solid var(--t-line); padding: var(--s2) var(--s4); }
+      .sample { margin-top: var(--s2); color: var(--text-muted); font-size: 0.875rem; }
+
+      /* Sections */
+      section.band { padding-block: var(--s9); }
+      section.alt { background: var(--surface); }
+      .intro { display: grid; gap: var(--s4); margin-bottom: var(--s7); }
+      .intro p { color: var(--text-muted); }
+
+      ol.flow { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s6) var(--s7); counter-reset: s; }
+      @media (min-width: 820px) { ol.flow { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      ol.flow li { counter-increment: s; display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); gap: 0 var(--s3); }
+      ol.flow li::before { content: counter(s); font: 700 1.125rem/1.2 var(--mono); color: var(--text-muted); }
+      ol.flow h3 { margin-bottom: var(--s2); }
+      ol.flow p { color: var(--text); }
+
+      .policy { display: grid; gap: var(--s7); }
+      @media (min-width: 980px) { .policy { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); align-items: start; } }
+      .policy pre {
+        margin: 0; background: var(--t-bg); color: var(--t-text); border-radius: var(--r2); border: 1px solid var(--t-line);
+        padding: var(--s5); font-size: 0.875rem; line-height: 1.7; overflow-x: auto; white-space: pre;
+      }
+      .policy pre .k { color: var(--t-ph); }
+      .policy pre .c { color: var(--t-muted); }
+      .policy dl { margin: 0; display: grid; gap: var(--s5); }
+      .policy dt { font: 700 1rem/1.3 var(--mono); }
+      .policy dd { margin: var(--s1) 0 0; max-width: 60ch; }
+
+      .scroll { overflow-x: auto; }
+      table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 1rem; }
+      th, td { text-align: start; vertical-align: top; padding: var(--s4) var(--s5) var(--s4) 0; border-bottom: 1px solid var(--line); }
+      th { font: 700 0.9375rem/1.3 var(--mono); color: var(--text-muted); }
+      td:first-child { font: 700 1rem/1.4 var(--mono); white-space: nowrap; }
+      .note { margin-top: var(--s5); color: var(--text-muted); }
+
+      .sites { display: grid; gap: var(--s6); }
+      @media (min-width: 820px) { .sites { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+      .sites ul { margin: var(--s3) 0 0; padding: 0; list-style: none; font: 1rem/2 var(--mono); }
+
+      .end { padding-block: var(--s9) var(--s8); }
+      .end h2 { max-width: 22ch; }
+      .end p { margin-top: var(--s4); }
+
+      footer.site { padding-block: var(--s6); color: var(--text-muted); font-size: 0.9375rem; }
+      footer.site .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s3) var(--s6); }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { transition: none !important; }
+        .term.play .step { opacity: 1; transform: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="site">
+      <div class="wrap">
+        <a class="mark" href="#top" aria-label="Nearside, back to top"><span aria-hidden="true">~/nearside<span class="cur">_</span></span></a>
+        <nav class="site" aria-label="Sections">
+          <ul>
+            <li><a href="#how">How it works</a></li>
+            <li><a href="#promises">Guarantees</a></li>
+            <li><a href="#toolbox">Toolbox</a></li>
+            <li><a href="https://github.com/Sammie-1/nearside">Source</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <div class="wrap">
+          <div>
+            <h1>Paste logs into ChatGPT or Claude without handing over your keys.</h1>
+            <p class="lede">
+              Nearside sits between your clipboard and the chat box. Passwords, cloud keys, hostnames and customer emails
+              become placeholders like <span class="ph">DB_PASSWORD_1</span> before the site sees them, and the real values
+              come back on your screen when the answer arrives.
+            </p>
+            <div class="actions">
+              <a class="btn" href="https://github.com/Sammie-1/nearside">Read the source</a>
+              <a class="link" href="#promises">What stays on your machine</a>
+            </div>
+            <p class="status">In development. A browser extension for Chrome, Edge and Brave, plus a web app that works offline. Not yet in the Chrome Web Store.</p>
+          </div>
+
+          <div>
+            <figure class="term play" id="demo" aria-label="Demo: a pasted log before and after Nearside">
+              <div class="bar">
+                <span>paste into chatgpt.com</span>
+                <button type="button" id="replay">Replay</button>
+              </div>
+              <div class="body">
+                <div class="step">
+                  <p class="cmd"><b>$</b> what you copied</p>
+<pre>DATABASE_URL=postgres://<span class="leak">orders_rw</span>:<span class="leak">Tr0ub4dor-77</span>@<span class="leak">db-prod-3.acme.internal</span>:5432/orders
+AWS_ACCESS_KEY_ID=<span class="leak">AKIAIOSFODNN7EXAMPLE</span>
+ERROR refund 88412 failed for <span class="leak">dana.okafor@northwind.test</span></pre>
+                </div>
+                <div class="step">
+                  <p class="cmd"><b>&rarr;</b> what chatgpt.com receives</p>
+<pre>DATABASE_URL=postgres://<span class="tph">&lt;DB_USER_1&gt;</span>:<span class="tph">&lt;DB_PASSWORD_1&gt;</span>@<span class="tph">&lt;HOSTNAME_1&gt;</span>:5432/orders
+AWS_ACCESS_KEY_ID=<span class="tph">&lt;AWS_ACCESS_KEY_1&gt;</span>
+ERROR refund 88412 failed for <span class="tph">&lt;EMAIL_1&gt;</span></pre>
+                </div>
+                <div class="step">
+                  <p class="cmd"><b>&larr;</b> the answer, restored on your screen only</p>
+<pre>The refund for <span class="restored" title="restored from &lt;EMAIL_1&gt;">dana.okafor@northwind.test</span> failed because
+<span class="restored" title="restored from &lt;DB_USER_1&gt;">orders_rw</span> cannot write to the refunds table. Rotate
+<span class="restored" title="restored from &lt;DB_PASSWORD_1&gt;">Tr0ub4dor-77</span> too: it was printed in a log.</pre>
+                </div>
+              </div>
+              <p class="foot">chatgpt.com still holds only the placeholders.</p>
+            </figure>
+            <p class="sample">Sample paste. Every value in it is made up.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="band alt" id="how">
+        <div class="wrap">
+          <div class="intro">
+            <h2>What happens to a paste</h2>
+            <p>All of it runs in your browser, in a worker off the page’s main thread, so typing never stalls.</p>
+          </div>
+          <ol class="flow">
+            <li>
+              <div>
+                <h3>The paste is caught first</h3>
+                <p>On a supported chat site, Nearside takes the paste before the page does. Anywhere else, it does nothing at all.</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <h3>Rules find the secrets</h3>
+                <p>Patterns for cloud keys, tokens, private keys and connection strings, checked by validators (Luhn, mod-97, JWT headers, PEM boundaries) so lookalikes don’t trip them. A small on-device model suggests names and addresses for you to confirm.</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <h3>Each value becomes a typed placeholder</h3>
+                <p>The same value gets the same placeholder for the whole conversation, and the text around it keeps its shape, so a connection string still reads as one.</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <h3>The answer is restored where only you see it</h3>
+                <p>When the reply quotes <span class="ph">DB_PASSWORD_1</span>, Nearside shows the original in its own overlay. The chat site’s page keeps the placeholder, so its scripts never read the value back.</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="band" id="promises">
+        <div class="wrap policy">
+          <div>
+            <h2>What it promises, written as policy</h2>
+<pre aria-label="Nearside guarantees"><span class="c"># These are release rules, not settings.</span>
+<span class="k">content_egress</span>   = none
+<span class="k">originals</span>        = encrypted vault on this device
+                   AES-GCM, key not extractable
+<span class="k">on_error</span>         = block the paste, or insert
+                   rules-only redaction
+                   <span class="c"># never the raw text</span>
+<span class="k">remote_code</span>      = none
+<span class="k">host_permissions</span> = chatgpt.com claude.ai
+                   gemini.google.com
+                   copilot.microsoft.com
+                   perplexity.ai
+<span class="k">latency_budget</span>   = p95 &lt; 50 ms, 8 KB paste,
+                   low-end laptop on battery</pre>
+          </div>
+          <dl>
+            <div>
+              <dt>Nothing you paste goes over the network</dt>
+              <dd>Not the paste, not the originals, not hashes of them. The only traffic is store updates, a hash-checked model download for the Toolbox, and counters you opt into, which carry no content.</dd>
+            </div>
+            <div>
+              <dt>Originals live in one place</dt>
+              <dd>An encrypted IndexedDB vault with a WebCrypto key that can’t be exported. Never in the page, never in <code>localStorage</code>.</dd>
+            </div>
+            <div>
+              <dt>When something breaks, it fails closed</dt>
+              <dd>If detection errors or runs out of time, strict mode blocks the paste with a message and the default inserts the rules-only redaction. The raw paste is never inserted silently.</dd>
+            </div>
+            <div>
+              <dt>It asks for as little as it can</dt>
+              <dd>Host access for the five chat sites it supports, nothing like “read all websites”. Rules ship inside the extension as data, so no code is ever fetched.</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="band alt" id="toolbox">
+        <div class="wrap">
+          <div class="intro">
+            <h2>A toolbox that works with the Wi-Fi off</h2>
+            <p>The tools you reach for while debugging, without pasting your JWTs and queries into a stranger’s website. A parser decides what the input means. An optional in-browser model only puts it into words, and is overruled when it disagrees.</p>
+          </div>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr><th scope="col">Tool</th><th scope="col">What the parser establishes</th><th scope="col">What the model can add</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>json</td><td>Formatting that keeps big integers exact, error positions, duplicate keys, secrets inside the document</td><td>A summary of the structure</td></tr>
+                <tr><td>regex</td><td>Matches and groups in JavaScript, PCRE2, Python and RE2, a plain-language breakdown, ReDoS warnings</td><td>“Write a regex for…”, shown only after it compiles and passes your examples</td></tr>
+                <tr><td>jwt</td><td>Decoded header and claims, expiry, signature check with your key, all local</td><td>What the claims mean for this token</td></tr>
+                <tr><td>cron</td><td>The next ten runs in four dialects, time zones included</td><td>“What does this schedule mean”</td></tr>
+                <tr><td>sql</td><td>Tables, joins and filters from a real parse in five dialects, risky statements flagged</td><td>“Explain this query”</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note">Every tool works fully without the model. Select text on any page and choose “Explain with Nearside” to open it in the side panel.</p>
+        </div>
+      </section>
+
+      <section class="band" id="sites">
+        <div class="wrap sites">
+          <div>
+            <h2>Where it works</h2>
+            <p style="margin-top: var(--s4)">The extension protects pastes on the chat sites below. The web app scrubs text you paste into it and restores answers you paste back, with no extension needed.</p>
+          </div>
+          <div>
+            <h3>Chat sites at launch</h3>
+            <ul>
+              <li>chatgpt.com</li>
+              <li>claude.ai</li>
+              <li>gemini.google.com</li>
+              <li>copilot.microsoft.com</li>
+              <li>perplexity.ai</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="end alt">
+        <div class="wrap">
+          <h2>Built in the open, tested against its own benchmark.</h2>
+          <p>The detection rules, the synthetic PasteBench data set and an end-to-end test that fails if any pasted content shows up in a network request are all in the repository.</p>
+          <div class="actions">
+            <a class="btn" href="https://github.com/Sammie-1/nearside">Read the source on GitHub</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site">
+      <div class="wrap">
+        <span>Nearside is a working name.</span>
+        <span>This page loads no fonts, scripts or trackers from anyone.</span>
+      </div>
+    </footer>
+
+    <script>
+      {
+        // Plays the demo once: each step fades in 8px. Reduced motion shows it all at once.
+        const demo = document.getElementById("demo");
+        const steps = [...demo.querySelectorAll(".step")];
+        const still = matchMedia("(prefers-reduced-motion: reduce)");
+        let timers = [];
+        const play = () => {
+          timers.forEach(clearTimeout);
+          timers = [];
+          steps.forEach((s) => s.classList.remove("on"));
+          if (still.matches) {
+            steps.forEach((s) => s.classList.add("on"));
+            return;
+          }
+          steps.forEach((s, i) => timers.push(setTimeout(() => s.classList.add("on"), 250 + i * 1100)));
+        };
+        document.getElementById("replay").addEventListener("click", play);
+        play();
+      }
+    </script>
+  </body>
+</html>

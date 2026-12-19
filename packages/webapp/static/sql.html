@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>SQL Formatter and Explainer</title>
+    <meta name="description" content="Format SQL and get a step-by-step explanation with risk flags (UPDATE without WHERE, cartesian joins, SELECT *). PostgreSQL, MySQL, SQLite, BigQuery and T-SQL. Works offline." />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <nav class="site" aria-label="Tools">
+        <a href="./">Scrubber</a><a href="json.html">JSON</a><a href="regex.html">Regex</a><a href="jwt.html">JWT</a><a href="cron.html">Cron</a><a href="sql.html" aria-current="page">SQL</a>
+      </nav>
+      <h1>SQL <span>explainer</span></h1>
+      <p class="tagline">Explanations and risk flags come from a real parse of your query, not a guess. Runs entirely in this tab.</p>
+    </header>
+    <main class="panes">
+      <div class="pane">
+        <div class="pane-head">
+          <label for="input">SQL</label>
+          <label class="inline">Dialect
+            <select id="dialect">
+              <option value="auto">Detect</option>
+              <option value="postgresql">PostgreSQL</option>
+              <option value="mysql">MySQL</option>
+              <option value="sqlite">SQLite</option>
+              <option value="bigquery">BigQuery</option>
+              <option value="transactsql">T-SQL (SQL Server)</option>
+            </select>
+          </label>
+        </div>
+        <textarea id="input" spellcheck="false">select c.name, count(*) as orders from customers c join orders o on o.customer_id = c.id where o.created_at > now() - interval '30 days' group by c.name order by orders desc limit 20;
+update accounts set flagged = true;</textarea>
+        <p id="badge" class="badge" hidden></p>
+      </div>
+      <div class="pane">
+        <p id="status" class="muted" role="status"></p>
+        <ul id="risks" class="warnings" aria-label="Risk flags"></ul>
+        <div id="explanation" aria-label="Explanation"></div>
+        <div class="pane-head">
+          <span id="output-label">Formatted</span>
+          <button type="button" id="copy" class="primary" disabled>Copy</button>
+        </div>
+        <pre id="output" class="out" aria-labelledby="output-label" tabindex="0"></pre>
+      </div>
+    </main>
+    <script type="module" src="sql.js"></script>
+  </body>
+</html>

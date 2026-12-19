@@ -990,7 +990,7 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
     manifest = {
         "model": f"ner-v1-{args.base}",
         "source": repo,
-        "license": "apache-2.0",
+        "baseLicense": "apache-2.0",  # licence of the base model; Nearside weights are proprietary
         "trained": True,
         "labels": LABELS,
         "maxLength": args.max_len,
