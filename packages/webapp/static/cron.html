@@ -5,20 +5,27 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
     />
-    <title>Cron Explainer</title>
+    <title>Cron Explainer | Nearside</title>
     <meta name="description" content="Explain cron expressions (Unix, Kubernetes, Quartz, AWS EventBridge) and see the next 10 runs in local time and UTC. Works offline." />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="preload" href="brand/atkinson-hyperlegible-mono.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="brand/brand.css" />
     <link rel="stylesheet" href="style.css" />
+    <meta name="theme-color" content="#f2f6f7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e1619" media="(prefers-color-scheme: dark)" />
   </head>
   <body>
     <header>
-      <nav class="site" aria-label="Tools">
-        <a href="./">Scrubber</a><a href="json.html">JSON</a><a href="regex.html">Regex</a><a href="jwt.html">JWT</a><a href="cron.html" aria-current="page">Cron</a><a href="sql.html">SQL</a>
-      </nav>
-      <h1>Cron <span>explainer</span></h1>
+      <div class="bar">
+        <a class="mark" href="./">nearside</a>
+        <nav class="site" aria-label="Tools">
+          <a href="./">Scrubber</a><a href="json.html">JSON</a><a href="regex.html">Regex</a><a href="jwt.html">JWT</a><a href="cron.html" aria-current="page">Cron</a><a href="sql.html">SQL</a>
+        </nav>
+      </div>
+      <h1>Cron explainer</h1>
       <p class="tagline">Unix, Kubernetes, Quartz and AWS EventBridge. The explanation and run times are computed, not guessed.</p>
     </header>
     <main>

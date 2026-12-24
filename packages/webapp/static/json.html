@@ -5,20 +5,27 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
     />
-    <title>JSON Formatter</title>
+    <title>JSON Formatter | Nearside</title>
     <meta name="description" content="Format, validate and minify JSON offline, with exact error positions. Big numbers are never rounded. Nothing leaves your browser." />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="preload" href="brand/atkinson-hyperlegible-mono.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="brand/brand.css" />
     <link rel="stylesheet" href="style.css" />
+    <meta name="theme-color" content="#f2f6f7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e1619" media="(prefers-color-scheme: dark)" />
   </head>
   <body>
     <header>
-      <nav class="site" aria-label="Tools">
-        <a href="./">Scrubber</a><a href="json.html" aria-current="page">JSON</a><a href="regex.html">Regex</a><a href="jwt.html">JWT</a><a href="cron.html">Cron</a><a href="sql.html">SQL</a>
-      </nav>
-      <h1>JSON <span>formatter</span></h1>
+      <div class="bar">
+        <a class="mark" href="./">nearside</a>
+        <nav class="site" aria-label="Tools">
+          <a href="./">Scrubber</a><a href="json.html" aria-current="page">JSON</a><a href="regex.html">Regex</a><a href="jwt.html">JWT</a><a href="cron.html">Cron</a><a href="sql.html">SQL</a>
+        </nav>
+      </div>
+      <h1>JSON formatter</h1>
       <p class="tagline">Validates as you type. Numbers, key order and duplicate keys are kept exactly. Runs entirely in this tab.</p>
     </header>
     <main class="panes">
@@ -41,7 +48,7 @@
           <button type="button" id="copy" class="primary" disabled>Copy</button>
         </div>
         <p id="status" class="muted" role="status"></p>
-        <pre id="output" class="out" aria-labelledby="output-label" tabindex="0"></pre>
+        <pre id="output" class="out" data-empty="Formatted JSON appears here." aria-labelledby="output-label" tabindex="0"></pre>
         <ul id="warnings" class="warnings" aria-label="Warnings"></ul>
       </div>
     </main>

@@ -5,7 +5,7 @@
 
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -23,6 +23,10 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 const statics = readdirSync(STATIC);
 for (const f of statics) copyFileSync(join(STATIC, f), join(out, f));
+// Shared brand layer: colours, type, font and its licence (bench/harness/src/brand.test.ts).
+const BRAND = join(ROOT, "..", "..", "site", "brand");
+for (const f of ["brand.css", "atkinson-hyperlegible-mono.woff2", "OFL.txt"]) cpSync(join(BRAND, f), join(out, "brand", f));
+copyFileSync(join(BRAND, "icon.svg"), join(out, "icon.svg"));
 // RE2's Emscripten glue loads re2.wasm from the worker's own directory. Resolved through the
 // toolbox package, which depends on re2-wasm (pinned, patched: see patches/).
 const toolboxRequire = createRequire(join(ROOT, "..", "toolbox", "package.json"));
