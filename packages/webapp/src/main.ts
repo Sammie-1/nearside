@@ -56,6 +56,9 @@ function setSession(size: number): void {
 
 // ── Scrub (FR-WEB-2) ────────────────────────────────────────────────────────────────────
 
+/** Placeholders already on screen; only newcomers get the arrival flash. */
+let shown = new Set<string>();
+
 function renderScrub(r: ScrubResult): void {
   output.replaceChildren();
   let pos = 0;
@@ -65,10 +68,12 @@ function renderScrub(r: ScrubResult): void {
     const m = document.createElement("mark");
     m.textContent = r.sanitized.slice(f.outStart, f.outEnd);
     m.title = `${f.type.toLowerCase().replace(/_/g, " ")} (${f.severity})`;
+    if (!shown.has(m.textContent)) m.className = "new";
     output.append(m);
     pos = f.outEnd;
   }
   output.append(r.sanitized.slice(pos));
+  shown = new Set([...output.querySelectorAll("mark")].map((m) => m.textContent));
   const n = new Set(r.findings.map((f) => f.placeholder)).size;
   summary.textContent = input.value === "" ? "" : n === 0 ? "Nothing sensitive found." : `${plural(n, "value")} replaced.`;
   copySanitized.disabled = input.value === "";
