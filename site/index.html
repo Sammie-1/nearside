@@ -60,6 +60,24 @@
       .bare { color: var(--danger); }
       .back { text-decoration: underline dotted var(--accent); text-underline-offset: 0.3em; }
 
+      .bar { display: flex; justify-content: space-between; align-items: center; gap: var(--s4); min-height: 60px; padding: var(--s2) var(--s2) var(--s2) var(--s4); background: var(--surface); border-radius: 0 0 var(--r2) var(--r2); font-size: var(--t-small); color: var(--text-muted); }
+      .bar button { min-width: 10ch; }
+      @media (min-width: 760px) { .bar { padding-left: var(--s7); } }
+
+      /* Motion. The script at the end of the page drives it. */
+      ::highlight(unprinted) { color: transparent; }
+      .cursor { position: absolute; top: 0; left: 0; z-index: 1; background: var(--accent); pointer-events: none; font-style: normal; }
+      .cursor.spin { background: none; color: var(--accent); font-weight: 700; }
+      mark.raw { background: none; color: var(--danger); padding: 0; }
+      .held { background: var(--accent); color: var(--accent-ink); border-radius: var(--r1); }
+      .wait { opacity: 0; }
+      .steps p, .policy dd { transition: opacity 320ms ease; }
+      .steps li::before { justify-self: start; align-self: start; padding: 0 0.3em; margin-left: -0.3em; border-radius: var(--r1); }
+      .steps li.lit::before { animation: lit 900ms steps(1) both; }
+      @keyframes lit { 0%, 30%, 60% { background: var(--accent); color: var(--accent-ink); } 15%, 45%, 100% { background: transparent; color: var(--text-muted); } }
+      .sites span { padding: 0 0.15em; margin-left: -0.15em; border-radius: var(--r1); }
+      .sites span.pick, .sites span:hover { background: var(--accent); color: var(--accent-ink); }
+
       .band { padding-block: var(--s9); }
       .raised { background: var(--surface); }
       .split { display: grid; gap: var(--s6) var(--s8); }
@@ -153,6 +171,7 @@ Rotate &lt;DB_PASSWORD_1&gt; as well. It was printed in a log.</pre></template>
               <p>Dotted values were put back by Nearside, in its own panel. The chat site still holds placeholders.</p>
             </div>
           </div>
+          <div class="bar"><span id="status">7 values replaced before the site saw them</span><button type="button" id="replay" hidden>Replay</button></div>
         </div>
       </section>
 
@@ -211,11 +230,11 @@ Rotate &lt;DB_PASSWORD_1&gt; as well. It was printed in a log.</pre></template>
             <p>For Chrome, Edge and Brave. A separate web app scrubs text for any other site, and works offline.</p>
           </header>
           <ul class="sites">
-            <li>chatgpt.com</li>
-            <li>claude.ai</li>
-            <li>gemini.google.com</li>
-            <li>copilot.microsoft.com</li>
-            <li>perplexity.ai</li>
+            <li><span>chatgpt.com</span></li>
+            <li><span>claude.ai</span></li>
+            <li><span>gemini.google.com</span></li>
+            <li><span>copilot.microsoft.com</span></li>
+            <li><span>perplexity.ai</span></li>
           </ul>
         </div>
       </section>
@@ -229,29 +248,280 @@ Rotate &lt;DB_PASSWORD_1&gt; as well. It was printed in a log.</pre></template>
 
     <script>
       {
-        const tabs = [...document.querySelectorAll('[role="tab"]')];
-        let touched = false;
+        const $$ = (s, root = document) => [...root.querySelectorAll(s)];
+        const tabs = $$('[role="tab"]');
+        const status = document.getElementById("status");
+        const replay = document.getElementById("replay");
         const show = (i) =>
           tabs.forEach((t, k) => {
             t.setAttribute("aria-selected", String(k === i));
             t.tabIndex = k === i ? 0 : -1;
             document.getElementById(t.getAttribute("aria-controls")).classList.toggle("on", k === i);
           });
+
+        // Text is "unprinted" by painting a range transparent, never by removing it: the
+        // layout holds still and screen readers always get the whole page. Without the
+        // highlight API, or with reduced motion, everything is simply there.
+        const moving = "highlights" in CSS && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const unprinted = moving ? new Highlight() : null;
+        if (moving) CSS.highlights.set("unprinted", unprinted);
+
+        /** Calls step(0..1) every frame for ms. Rejects as soon as the signal aborts. */
+        const run = (ms, step, signal) =>
+          new Promise((done, stop) => {
+            const t0 = performance.now();
+            const frame = (now) => {
+              if (signal?.aborted) return stop(signal.reason);
+              const p = Math.min(1, Math.max(0, (now - t0) / ms));
+              step(p);
+              if (p < 1) requestAnimationFrame(frame);
+              else done();
+            };
+            requestAnimationFrame(frame);
+          });
+        const wait = (ms, signal) => run(ms, () => {}, signal);
+
+        /** A block cursor that sits on the cell of one character. */
+        const cursor = () => {
+          const el = document.createElement("i");
+          el.className = "cursor";
+          el.setAttribute("aria-hidden", "true");
+          document.body.append(el);
+          const cell = document.createRange();
+          return {
+            el,
+            at(node, i) {
+              if (!node.length) return;
+              const k = Math.min(i, node.length - 1);
+              cell.setStart(node, k);
+              cell.setEnd(node, k + 1);
+              const r = cell.getClientRects()[0];
+              if (!r?.width) return;
+              // Big type has tight lines: keep the block off the line above.
+              const h = Math.min(r.height, parseFloat(getComputedStyle(node.parentNode).fontSize) * 1.15);
+              el.style.cssText = `width:${r.width}px;height:${h}px;transform:translate(${r.left + scrollX}px,${r.top + scrollY + (r.height - h) / 2}px)`;
+            },
+            hide() { el.style.cssText = "opacity:0"; },
+          };
+        };
+
+        const textNodes = (el) => {
+          const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          const out = [];
+          while (w.nextNode()) out.push(w.currentNode);
+          return out;
+        };
+
+        /** Hides an element's text now; the returned print() types it out. */
+        const prepare = (el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          unprinted.add(range);
+          const clear = () => unprinted.delete(range);
+          const print = async (ms, signal, onChar = () => {}) => {
+            const nodes = textNodes(el);
+            const total = nodes.reduce((n, t) => n + t.length, 0);
+            const c = cursor();
+            try {
+              await run(ms, (p) => {
+                let i = Math.floor(p * total);
+                onChar(i);
+                let n = 0;
+                while (n < nodes.length - 1 && i >= nodes[n].length) i -= nodes[n++].length;
+                range.setStart(nodes[n], Math.min(i, nodes[n].length));
+                c.at(nodes[n], i);
+              }, signal);
+            } finally {
+              clear();
+              c.el.remove();
+            }
+          };
+          return { print, clear };
+        };
+
+        const NOISE = "#%&$@*+=?/<>";
+        const noise = (n) => Array.from({ length: n }, () => NOISE[Math.floor(Math.random() * NOISE.length)]).join("");
+        /** Scrambles an element's text from one value into another, left to right. */
+        const decode = (el, from, to, signal, ms = 340) =>
+          run(ms, (p) => {
+            const len = Math.round(from.length + (to.length - from.length) * p);
+            const set = p === 1 ? to.length : Math.floor(p * len);
+            el.textContent = to.slice(0, set) + noise(len - set);
+          }, signal);
+
+        // The demo. Final texts come from the markup, which a test compares with the engine.
+        const view = (id) => document.getElementById(id);
+        const raw = $$(".bare", view("view-copy")).map((e) => e.textContent);
+        const marks = $$("mark", view("view-sent")).map((el, i) => ({ el, raw: raw[i], final: el.textContent }));
+        const backs = $$(".back", view("view-read")).map((el) => ({ el, final: el.textContent, held: marks.find((m) => m.raw === el.textContent).final }));
+        const SENT = status.textContent;
+
+        const settle = () => {
+          for (const m of marks) { m.el.textContent = m.final; m.el.className = ""; }
+          for (const b of backs) { b.el.textContent = b.final; b.el.className = "back"; }
+        };
+        const scenes = [
+          async (signal) => {
+            const job = prepare(view("view-copy"));
+            signal.addEventListener("abort", job.clear);
+            intro?.clear();
+            show(0);
+            status.textContent = "Reading the clipboard";
+            await job.print(1300, signal);
+            status.textContent = "4 lines copied";
+          },
+          async (signal) => {
+            for (const m of marks) { m.el.textContent = m.raw; m.el.className = "raw"; }
+            show(1);
+            const c = cursor();
+            let found = 0;
+            status.textContent = "Scanning";
+            try {
+              for (const node of textNodes(view("view-sent"))) {
+                const m = marks.find((x) => x.el === node.parentNode);
+                if (!m) {
+                  await run(node.length * 9, (p) => c.at(node, Math.floor(p * node.length)), signal);
+                  continue;
+                }
+                m.el.className = "";
+                c.hide();
+                await decode(m.el, m.raw, m.final, signal);
+                found += 1;
+                status.textContent = `Scanning, ${found} ${found === 1 ? "value" : "values"} replaced`;
+              }
+            } finally {
+              c.el.remove();
+            }
+            status.textContent = SENT;
+          },
+          async (signal) => {
+            const el = view("view-read");
+            for (const b of backs) { b.el.textContent = b.held; b.el.className = ""; }
+            let n = 0;
+            const starts = new Map();
+            for (const t of textNodes(el)) { starts.set(t.parentNode, n); n += t.length; }
+            const job = prepare(el);
+            signal.addEventListener("abort", job.clear);
+            show(2);
+            status.textContent = "Answer arriving, with placeholders";
+            await job.print(2000, signal, (i) => {
+              for (const b of backs) if (i > starts.get(b.el)) b.el.className = "held";
+            });
+            for (const b of backs) b.el.className = "held";
+            await wait(500, signal);
+            for (const [i, b] of backs.entries()) {
+              await decode(b.el, b.held, b.final, signal, 420);
+              b.el.className = "back";
+              status.textContent = `${i + 1} of ${backs.length} values restored, on this device`;
+            }
+          },
+        ];
+        const REST = ["4 lines copied", SENT, `${backs.length} of ${backs.length} values restored, on this device`];
+
+        let current, intro;
+        let goal = 2;
+        const stop = () => { current?.abort(); intro?.clear(); settle(); };
+        const rest = (i) => { stop(); show(i); status.textContent = REST[i]; replay.textContent = "Replay"; };
+        /** Plays the given scenes in order; anything the visitor does cuts it short. */
+        const play = async (list, delay = 0) => {
+          stop();
+          goal = list.at(-1);
+          const { signal } = (current = new AbortController());
+          replay.textContent = "Skip";
+          try {
+            if (delay) await wait(delay, signal);
+            for (const [k, i] of list.entries()) {
+              if (k) await wait(1500, signal);
+              await scenes[i](signal);
+            }
+            replay.textContent = "Replay";
+          } catch (e) {
+            if (!signal.aborted) { rest(list.at(-1)); throw e; }
+          }
+        };
+        const open = (i) => (moving ? void play([i]) : rest(i));
         tabs.forEach((t, i) => {
-          t.addEventListener("click", () => { touched = true; show(i); });
+          t.addEventListener("click", () => open(i));
           t.addEventListener("keydown", (e) => {
             const to = { ArrowRight: (i + 1) % 3, ArrowLeft: (i + 2) % 3, Home: 0, End: 2 }[e.key];
             if (to === undefined) return;
             e.preventDefault();
-            touched = true;
-            show(to);
+            open(to);
             tabs[to].focus();
           });
         });
-        // Shows the swap once: the raw paste, then what the site gets. Then it stays put.
-        if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-          show(0);
-          setTimeout(() => { if (!touched) show(1); }, 1800);
+
+        if (moving) {
+          replay.hidden = false;
+          replay.addEventListener("click", () => (replay.textContent === "Skip" ? rest(goal) : void play([0, 1, 2])));
+
+          // Below the fold: each block runs once, when it is scrolled to.
+          const below = (el) => el.getBoundingClientRect().top > innerHeight;
+          const jobs = new Map();
+          const plan = (el, job) => { if (below(el)) jobs.set(el, job); };
+          const fade = (el) => { el?.classList.add("wait"); return () => el?.classList.remove("wait"); };
+          const typed = (el, ms) => { const j = prepare(el); return { go: () => j.print(ms ?? Math.min(900, 120 + el.textContent.length * 17)), clear: j.clear }; };
+
+          for (const h of $$("h2")) { if (below(h)) { const t = typed(h); plan(h, { go: t.go, clear: t.clear }); } }
+          for (const li of $$(".steps li")) {
+            if (!below(li)) continue;
+            const t = typed(li.querySelector("h3")), f = fade(li.querySelector("p"));
+            plan(li, { go: async () => { li.classList.add("lit"); await t.go(); f(); }, clear: () => { t.clear(); f(); } });
+          }
+          for (const row of $$(".policy > div")) {
+            if (!below(row)) continue;
+            const t = typed(row.querySelector("dt"), 420), f = fade(row.querySelector("dd"));
+            plan(row, { go: async () => { await t.go(); f(); }, clear: () => { t.clear(); f(); } });
+          }
+          for (const row of $$(".io tbody tr")) {
+            if (!below(row)) continue;
+            const [ask, answer] = row.querySelectorAll("td");
+            const a = typed(ask, 480), b = typed(answer, 460);
+            plan(row, {
+              go: async () => {
+                await a.go();
+                // A spinner stands where the answer will print.
+                const c = cursor();
+                c.el.classList.add("spin");
+                await run(420, (p) => { c.at(textNodes(answer)[0], 0); c.el.textContent = "|/-\\"[Math.floor(p * 11.9) % 4]; });
+                c.el.remove();
+                await b.go();
+              },
+              clear: () => { a.clear(); b.clear(); },
+            });
+          }
+          // The site list is picked through like a shell menu, one line at a time.
+          const list = document.querySelector(".sites");
+          plan(list, {
+            go: async () => {
+              for (const s of $$("span", list)) { s.classList.add("pick"); await wait(260); s.classList.remove("pick"); }
+            },
+            clear: () => {},
+          });
+
+          const seen = new IntersectionObserver((entries) => {
+            let k = 0;
+            for (const e of entries) {
+              const job = e.isIntersecting && jobs.get(e.target);
+              if (!job) continue;
+              jobs.delete(e.target);
+              seen.unobserve(e.target);
+              // Jumped past it: no show for an empty room.
+              if (e.boundingClientRect.bottom < 0) job.clear();
+              else void wait(170 * k++ + 1).then(job.go);
+            }
+          }, { rootMargin: "100000px 0px -12% 0px" });
+          for (const el of jobs.keys()) seen.observe(el);
+          addEventListener("beforeprint", () => { for (const j of jobs.values()) j.clear(); jobs.clear(); unprinted.clear(); rest(1); });
+
+          if (scrollY < innerHeight / 2) {
+            void prepare(document.querySelector("h1")).print(1150);
+            void play([0, 1, 2], 1250);
+            // Blank until the first scene takes over.
+            intro = prepare(view("view-copy"));
+            show(0);
+            status.textContent = "Reading the clipboard";
+          }
         }
       }
     </script>

@@ -80,3 +80,7 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accent);
 
 footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); margin-top: var(--s4); }
 footer .muted { font-size: var(--t-small); }
+
+/* A value that was just caught flips to reverse video like a terminal selection. */
+mark.new { animation: caught 320ms steps(1); }
+@keyframes caught { 0%, 50% { background: transparent; color: var(--danger); } 25%, 75% { background: var(--accent); color: var(--accent-ink); } }
