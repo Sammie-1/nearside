@@ -74,6 +74,11 @@ mark { background: var(--accent); color: var(--accent-ink); border-radius: var(-
 
 .mark { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; font-size: var(--t-h3); text-decoration: none; }
 .mark::after { content: ""; width: 0.55em; height: 1.05em; margin-left: 0.15em; background: var(--accent); }
+/* The wordmark's cursor blinks on arrival and on hover, then rests. */
+.mark::after { animation: blink 1s steps(1) 4; }
+.mark:hover::after { animation: blink-again 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes blink-again { 50% { opacity: 0; } }
 
 button, .button {
   display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 var(--s4);
