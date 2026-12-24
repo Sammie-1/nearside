@@ -336,11 +336,15 @@ export function showRestorePill(label: string, onRestore: () => void): void {
     pill = el("div", { className: "pill" });
     pill.setAttribute("role", "region");
     pill.setAttribute("aria-label", "Nearside restore");
+    pill.append(el("span", {}), el("button", { type: "button", className: "primary", textContent: "Restore values" }));
     w.append(pill);
   }
-  const btn = el("button", { type: "button", className: "primary", textContent: "Restore values" });
-  btn.addEventListener("click", onRestore);
-  pill.replaceChildren(el("span", { textContent: label }), btn);
+  // Updated in place: this runs on every change to the answer, and a rebuilt button would
+  // drop keyboard focus and swallow a click that lands mid-update.
+  const text = pill.querySelector("span");
+  if (text && text.textContent !== label) text.textContent = label;
+  const btn = pill.querySelector("button");
+  if (btn) btn.onclick = onRestore;
 }
 
 export function hideRestorePill(): void {

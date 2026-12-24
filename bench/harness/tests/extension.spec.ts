@@ -288,6 +288,31 @@ test.describe("restore (FR-RH-3, FR-RH-4)", () => {
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain(MAIL);
   });
 
+  test("the restore button survives answer updates (focus and clicks are kept)", async () => {
+    const page = await context.newPage();
+    await askAndGetReply(page);
+    await expect.poll(() => axButtons(page)).toContain("Restore values");
+    const buttonId = async (): Promise<number | undefined> => {
+      const cdp = await page.context().newCDPSession(page);
+      const { root } = (await cdp.send("DOM.getDocument", { depth: 0 })) as { root: { backendNodeId: number } };
+      const { nodes } = (await cdp.send("Accessibility.queryAXTree", { backendNodeId: root.backendNodeId, role: "button", accessibleName: "Restore values" })) as {
+        nodes: { backendDOMNodeId?: number }[];
+      };
+      await cdp.detach();
+      return nodes[0]?.backendDOMNodeId;
+    };
+    const label = async (): Promise<string | undefined> => /\d+ placeholders? in the latest answer/.exec(await axText(page))?.[0];
+    const [before, labelBefore] = [await buttonId(), await label()];
+    expect(labelBefore).toBeDefined();
+    expect(before).toBeDefined();
+    await page.evaluate((mail) => {
+      const all = document.querySelectorAll("[data-testid=assistant-message]");
+      all[all.length - 1]?.append(` And ${mail} too.`);
+    }, "<EMAIL_2>");
+    await expect.poll(label).not.toBe(labelBefore);
+    expect(await buttonId()).toBe(before);
+  });
+
   test("a different tab's conversation cannot restore these values", async () => {
     const page = await context.newPage();
     await askAndGetReply(page);
