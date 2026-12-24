@@ -8,13 +8,13 @@
 // Everything the extension runs is bundled here: no remote code (NFR-8).
 
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import * as esbuild from "esbuild";
 import { assertAdapter, SITE_ADAPTERS } from "@nearside/adapters";
-import { buildManifest } from "../src/manifest.js";
+import { buildManifest, ICON_SIZES } from "../src/manifest.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const { values } = parseArgs({
@@ -35,6 +35,10 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, "manifest.json"), `${JSON.stringify(buildManifest(adapters, { test: values.test !== undefined }), null, 2)}\n`);
 for (const page of ["offscreen.html", "popup.html", "sidepanel.html"]) copyFileSync(join(ROOT, "static", page), join(out, page));
+// Shared brand layer for the popup and side panel (bench/harness/src/brand.test.ts), and toolbar icons.
+const BRAND = join(ROOT, "..", "..", "site", "brand");
+for (const f of ["brand.css", "atkinson-hyperlegible-mono.woff2", "OFL.txt"]) cpSync(join(BRAND, f), join(out, "brand", f));
+for (const s of ICON_SIZES) copyFileSync(join(ROOT, "static", `icon-${String(s)}.png`), join(out, `icon-${String(s)}.png`));
 
 // ONNX Runtime Web, WASM-only build (M0 spike: WASM threads beat WebGPU on integrated GPUs).
 // Loaded by the engine worker from the package at runtime; never from a CDN (NFR-8).

@@ -42,5 +42,6 @@ packages/webapp/     # PWA: scrubber/restore and Toolbox pages (JSON, regex, JWT
 packages/toolbox/    # deterministic Toolbox cores: JSON, regex (+ PCRE2/RE2 WASM), JWT, cron, SQL (node-sql-parser)
 packages/model/      # Python: NER training, ONNX export, quantization (uv)
 bench/               # PasteBench, Playwright harness (mock AI sites, egress, latency, spikes)
+site/                # website (GitHub Pages); site/brand is the shared colours, type and font for every UI
 docs/                # PRD, model notes, spike reports
 ```

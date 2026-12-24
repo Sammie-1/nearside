@@ -5,20 +5,27 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
     />
-    <title>SQL Formatter and Explainer</title>
+    <title>SQL Formatter and Explainer | Nearside</title>
     <meta name="description" content="Format SQL and get a step-by-step explanation with risk flags (UPDATE without WHERE, cartesian joins, SELECT *). PostgreSQL, MySQL, SQLite, BigQuery and T-SQL. Works offline." />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="preload" href="brand/atkinson-hyperlegible-mono.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="brand/brand.css" />
     <link rel="stylesheet" href="style.css" />
+    <meta name="theme-color" content="#f2f6f7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e1619" media="(prefers-color-scheme: dark)" />
   </head>
   <body>
     <header>
-      <nav class="site" aria-label="Tools">
-        <a href="./">Scrubber</a><a href="json.html">JSON</a><a href="regex.html">Regex</a><a href="jwt.html">JWT</a><a href="cron.html">Cron</a><a href="sql.html" aria-current="page">SQL</a>
-      </nav>
-      <h1>SQL <span>explainer</span></h1>
+      <div class="bar">
+        <a class="mark" href="./">nearside</a>
+        <nav class="site" aria-label="Tools">
+          <a href="./">Scrubber</a><a href="json.html">JSON</a><a href="regex.html">Regex</a><a href="jwt.html">JWT</a><a href="cron.html">Cron</a><a href="sql.html" aria-current="page">SQL</a>
+        </nav>
+      </div>
+      <h1>SQL explainer</h1>
       <p class="tagline">Explanations and risk flags come from a real parse of your query, not a guess. Runs entirely in this tab.</p>
     </header>
     <main class="panes">
@@ -48,7 +55,7 @@ update accounts set flagged = true;</textarea>
           <span id="output-label">Formatted</span>
           <button type="button" id="copy" class="primary" disabled>Copy</button>
         </div>
-        <pre id="output" class="out" aria-labelledby="output-label" tabindex="0"></pre>
+        <pre id="output" class="out" data-empty="Formatted SQL appears here." aria-labelledby="output-label" tabindex="0"></pre>
       </div>
     </main>
     <script type="module" src="sql.js"></script>
