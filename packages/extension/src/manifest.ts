@@ -23,6 +23,9 @@ export function hostPatterns(adapters: readonly SiteAdapter[], options: Manifest
   return [...patterns].sort();
 }
 
+export const ICON_SIZES = [16, 32, 48, 128] as const;
+const ICONS = Object.fromEntries(ICON_SIZES.map((s) => [s, `icon-${String(s)}.png`]));
+
 export function buildManifest(adapters: readonly SiteAdapter[], options: ManifestOptions = {}): Record<string, unknown> {
   const hosts = hostPatterns(adapters, options);
   return {
@@ -36,7 +39,8 @@ export function buildManifest(adapters: readonly SiteAdapter[], options: Manifes
     permissions: ["offscreen", "storage", "alarms", "contextMenus", "sidePanel"],
     host_permissions: hosts,
     background: { service_worker: "sw.js", type: "module" },
-    action: { default_popup: "popup.html", default_title: "Nearside" },
+    action: { default_popup: "popup.html", default_title: "Nearside", default_icon: ICONS },
+    icons: ICONS,
     side_panel: { default_path: "sidepanel.html" },
     content_scripts: [{ matches: hosts, js: ["content.js"], run_at: "document_start", all_frames: false }],
     // Cross-origin isolation for the offscreen document's WASM threads (M0 spike).

@@ -3,61 +3,56 @@
   <head>
     <meta charset="utf-8" />
     <title>Nearside</title>
+    <link rel="stylesheet" href="brand/brand.css" />
     <style>
-      :root { --bg: #ffffff; --fg: #111827; --muted: #4b5563; --line: #d1d5db; --accent: #1d4ed8; --danger: #b91c1c; }
-      @media (prefers-color-scheme: dark) {
-        :root { --bg: #111827; --fg: #f9fafb; --muted: #9ca3af; --line: #374151; --accent: #93c5fd; --danger: #fca5a5; }
-      }
-      * { box-sizing: border-box; }
-      body { margin: 0; width: 320px; background: var(--bg); color: var(--fg); font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
-      header { padding: 12px 14px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px; }
-      h1 { margin: 0; font-size: 15px; flex: 1; }
-      section { padding: 10px 14px; border-bottom: 1px solid var(--line); }
-      h2 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
-      label.row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 3px 0; }
-      select { background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 2px 4px; }
-      .muted { color: var(--muted); }
-      button { cursor: pointer; border-radius: 6px; padding: 5px 10px; border: 1px solid var(--danger); background: transparent; color: var(--danger); }
-      button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-      footer { padding: 8px 14px; }
+      body { width: 380px; font-size: var(--t-small); }
+      header { display: flex; align-items: center; justify-content: space-between; padding: var(--s2) var(--s4); }
+      header h1 { font-size: inherit; }
+      header .mark { cursor: default; }
+      label.row { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); min-height: 44px; cursor: pointer; }
+      input[type="checkbox"] { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+      select { min-height: 36px; padding: 0 var(--s2); border: 1px solid var(--control); border-radius: var(--r2); background: var(--field); color: var(--text); cursor: pointer; }
+      section { padding: var(--s3) var(--s4) var(--s4); }
+      h2 { margin-bottom: var(--s1); font-size: 1rem; line-height: 1.2; }
+      .muted { color: var(--text-muted); }
+      .here { background: var(--surface); }
+      .here p { margin-top: var(--s1); }
+      #wipe { width: 100%; margin-top: var(--s3); border-color: var(--danger); color: var(--danger); }
+      footer { min-height: 40px; padding: 0 var(--s4) var(--s3); }
     </style>
   </head>
   <body>
     <header>
-      <h1>Nearside</h1>
+      <h1><span class="mark">nearside</span></h1>
       <label class="row"><span>On</span><input type="checkbox" id="enabled" /></label>
     </header>
-    <section aria-labelledby="site-h">
-      <h2 id="site-h">This site</h2>
-      <p id="site-none" class="muted" hidden>Not a supported AI site.</p>
+    <section class="here" aria-label="This site and today">
+      <p id="site-none" hidden>Nearside doesn’t run on this site.</p>
       <label class="row" id="site-row" hidden><span id="site-name"></span><input type="checkbox" id="site-on" /></label>
-    </section>
-    <section aria-labelledby="today-h">
-      <h2 id="today-h">Today</h2>
-      <p id="today" class="muted">No pastes scanned yet.</p>
+      <p id="today" class="muted">No pastes scanned yet today.</p>
     </section>
     <section aria-labelledby="opts-h">
-      <h2 id="opts-h">Settings</h2>
+      <h2 id="opts-h">When you paste</h2>
       <label class="row"><span>Review panel</span>
         <select id="review">
           <option value="critical">Critical findings</option>
           <option value="always">Every redaction</option>
-          <option value="off">Off (toast only)</option>
+          <option value="off">Off, notice only</option>
         </select>
       </label>
       <label class="row"><span>If a scan fails</span>
         <select id="failMode">
-          <option value="rules-only">Rules-only redaction</option>
+          <option value="rules-only">Redact by rules</option>
           <option value="block">Block the paste</option>
         </select>
       </label>
-      <label class="row"><span>Allow bypass</span><input type="checkbox" id="allowBypass" /></label>
       <label class="row"><span>Suggest names and addresses</span><input type="checkbox" id="suggest" /></label>
-      <label class="row"><span>Keep saved values</span><select id="ttl"></select></label>
+      <label class="row"><span>Allow pasting the original</span><input type="checkbox" id="allowBypass" /></label>
     </section>
     <section aria-labelledby="vault-h">
       <h2 id="vault-h">Saved values</h2>
-      <p class="muted">Originals stay encrypted on this device so answers can be restored.</p>
+      <p class="muted">Originals are kept encrypted on this device so answers can be restored.</p>
+      <label class="row"><span>Keep them for</span><select id="ttl"></select></label>
       <button type="button" id="wipe">Wipe all saved values</button>
     </section>
     <footer><span id="status" role="status" class="muted"></span></footer>
