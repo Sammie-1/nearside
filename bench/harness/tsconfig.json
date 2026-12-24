@@ -7,6 +7,8 @@
     "noEmit": true,
     "paths": {
       "@nearside/engine": ["../../packages/engine/src/index.ts"],
+      "@nearside/toolbox/sql-load": ["../../packages/toolbox/src/sql-load.ts"],
+      "@nearside/toolbox": ["../../packages/toolbox/src/index.ts"],
       "@nearside/pastebench": ["../pastebench/src/index.ts"]
     }
   },
